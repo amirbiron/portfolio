@@ -20,7 +20,7 @@
  * מה לא נעטף: שורות של דוגמת קוד בתוך הבלוק (rtl-code-ltr, ראו rtl-inner-fences.ts), שכבר כולן משמאל לימין.
  * הטקסט של הבלוק נשאר זהה תו בתו (wrapTextRanges גוזרת מתוך ה-HTML הצבוע).
  */
-import { closingRun, fenceOpening, RTL_BLOCK_CODE, wrapTextRanges, type TextRange } from "./rtl-inner-fences";
+import { fenceOpening, RTL_BLOCK_CODE, wrapTextRanges, type TextRange } from "./rtl-inner-fences";
 
 // ─── טבלאות ──────────────────────────────────────────────────────────────
 
@@ -96,8 +96,8 @@ function startsOtherBlock(line: string): boolean {
   return (
     s[0] === ">" ||
     ATX_HEADING.test(s) ||
+    // כל גדר, גם סוגרת וגם בלי שם שפה: לפחות שלושה ` או ~. רצף קצר יותר, כמו ~ לבד, אינו גדר ונשאר שורה בטבלה
     fenceOpening(line) !== null ||
-    closingRun(line) !== null ||
     LIST_ITEM.test(s) ||
     THEMATIC_BREAK.test(s)
   );

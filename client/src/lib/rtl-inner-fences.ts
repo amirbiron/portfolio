@@ -58,7 +58,7 @@ export function fenceOpening(line: string): Opening | null {
  * האם השורה יכולה לסגור גדר: שורה שכולה אותו תו, ואחריו רק רווחים או טאבים. היא סוגרת גדר של אותו תו
  * שאורכה לכל היותר length: ```` לא נסגרת ב-``` (דוגמה 124), ושורה עם שם שפה לא סוגרת (דוגמה 147).
  */
-export function closingRun(line: string): { marker: Marker; length: number } | null {
+function closingRun(line: string): { marker: Marker; length: number } | null {
   let i = 0;
   while (i < line.length && (line[i] === " " || line[i] === "\t")) i++;
   const marker = line[i];
