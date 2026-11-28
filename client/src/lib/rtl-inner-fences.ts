@@ -251,10 +251,10 @@ function splitNode(node: Node, cuts: number[]): Node[] {
 }
 
 /**
- * עוטפת כל טווח ב-ranges (מיקומי תווים ב-textContent של root, ממוינים ולא חופפים) באלמנט ש-makeWrapper
+ * עוטפת כל טווח ב-ranges (מיקומי תווים ב-textContent של root, ממוינים ולא חופפים) באלמנט ש-makeWrapper(i)
  * מחזיר, כילד ישיר של root. מחזירה כמה עטיפות נוספו. מעבר אחד על הילדים, ליניארי באורך התוכן.
  */
-export function wrapTextRanges(root: Node, ranges: TextRange[], makeWrapper: () => HTMLElement): number {
+export function wrapTextRanges(root: Node, ranges: TextRange[], makeWrapper: (index: number) => HTMLElement): number {
   if (!ranges.length) return 0;
   const cuts: number[] = [];
   ranges.forEach((r) => cuts.push(r.start, r.end));
@@ -287,7 +287,7 @@ export function wrapTextRanges(root: Node, ranges: TextRange[], makeWrapper: () 
         : range.start < p.start && p.start < range.end);
     if (inside) {
       if (!wrappers[r]) {
-        wrappers[r] = makeWrapper();
+        wrappers[r] = makeWrapper(r);
         frag.appendChild(wrappers[r]);
       }
       wrappers[r].appendChild(p.node);
@@ -301,7 +301,7 @@ export function wrapTextRanges(root: Node, ranges: TextRange[], makeWrapper: () 
 }
 
 /** ה-code של כל בלוק עברי (שני ה-pre של Shiki בכל בלוק) */
-const RTL_BLOCK_CODE = "[data-code-block].rtl-code pre code";
+export const RTL_BLOCK_CODE = "[data-code-block].rtl-code pre code";
 
 /**
  * עוטפת כל דוגמת קוד שבתוך בלוק עברי ב-<span class="rtl-code-ltr" dir="ltr">, ומחזירה כמה קטעים נעטפו.
