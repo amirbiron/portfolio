@@ -127,8 +127,12 @@ export default function BlogPost() {
               <div ref={contentRef} className="prose prose-invert max-w-none">
                 {/* התוכן עובר ל-Streamdown כמו שהוא. בעבר רצו כאן שתי החלפות שהוסיפו שורות ריקות
                     אחרי ``` ולפני ---, והן נגעו גם בתוך בלוקי קוד. נמדד שבלעדיהן חמשת המאמרים
-                    שהיו אז בבלוג מרונדרים זהה. אם מאמר חדש נשבר כאן, מתקנים את ה-Markdown שלו */}
-                <Streamdown rehypePlugins={rehypePlugins}>{post.content}</Streamdown>
+                    שהיו אז בבלוג מרונדרים זהה. אם מאמר חדש נשבר כאן, מתקנים את ה-Markdown שלו.
+                    parseIncompleteMarkdown כבוי: הוא נועד לטקסט שעדיין מוזרם, וסוגר בעצמו הדגשה שנראית לו
+                    פתוחה. הוא סופר תווי _ גם בתוך קוד בשורה, ולכן `if _is_ip_blocked(ip)` גרם לו להוסיף _ בסוף
+                    הפסקה. מאמר בבלוג מגיע שלם, ואין מה להשלים. מקור: Pt ו-Ct ב-node_modules/streamdown/dist/index.js
+                    (גרסה 1.4.0), והאפשרות ב-index.d.ts */}
+                <Streamdown rehypePlugins={rehypePlugins} parseIncompleteMarkdown={false}>{post.content}</Streamdown>
               </div>
 
               {/* העתקת המאמר גם בסוף, בלי לגלול חזרה למעלה */}
