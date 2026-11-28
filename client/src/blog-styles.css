@@ -135,6 +135,17 @@
   text-align: right;
 }
 
+/* דוגמת קוד בתוך בלוק עברי: מהגדר הפותחת ועד הסוגרת, כולל שתיהן. את העטיפה יוצרת wrapInnerFences
+   ב-rtl-inner-fences.ts, אחרי הצביעה של Shiki. אותו כלל כמו ב-CodeKeeper (markdown-enhanced.css).
+   overflow-x לא קוסמטי: בלי גלילה משלה, שורת קוד ארוכה בתוך pre שמוצג מימין לשמאל גולשת לצד שה-pre
+   לא גולל אליו, והסוף שלה לא נגיש */
+.prose [data-code-block].rtl-code pre .rtl-code-ltr {
+  display: block;
+  direction: ltr;
+  text-align: left;
+  overflow-x: auto;
+}
+
 .prose [data-code-block-header] span {
   text-transform: capitalize;
 }

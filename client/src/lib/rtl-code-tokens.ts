@@ -18,6 +18,7 @@
  */
 import { useEffect, type RefObject } from "react";
 import { isHebrewMajority } from "./hebrew";
+import { wrapInnerFences, wrapTextRanges, type TextRange } from "./rtl-inner-fences";
 
 // הטוקנים של Shiki: כל שורה היא span.line, וכל קטע צבוע בתוכה הוא span עם טקסט בלבד
 const TOKENS = "[data-code-block] pre .line > span";
@@ -25,8 +26,9 @@ const SPLIT = /^(\s*(?:\/\/+|#+|--|\/\*+|\*|<!--|"""|''')?\s*)([\s\S]*?)(\s*(?:\
 
 export function isolateHebrewTokens(root: ParentNode) {
   root.querySelectorAll<HTMLElement>(TOKENS).forEach((token) => {
-    // בלוק טקסט עברי כבר מוצג כולו מימין לשמאל (rehype-rtl-code-blocks.ts)
-    if (token.closest(".rtl-code")) return;
+    // בלוק עברי כבר מוצג כולו מימין לשמאל (rehype-rtl-code-blocks.ts). דוגמת קוד בתוכו מוצגת משמאל לימין
+    // (rtl-inner-fences.ts), ובה עברית מתנהגת כמו בכל בלוק קוד אחר
+    if (token.closest(".rtl-code") && !token.closest(".rtl-code-ltr")) return;
     const node = token.firstChild;
     // רק טוקן שכולו טקסט אחד. טוקן שכבר נעטף מכיל אלמנט, ולכן הפונקציה בטוחה להרצה חוזרת
     if (token.childNodes.length !== 1 || !node || node.nodeType !== Node.TEXT_NODE) return;
@@ -47,14 +49,89 @@ export function isolateHebrewTokens(root: ParentNode) {
   });
 }
 
-/** מפעיל את isolateHebrewTokens על האלמנט שב-ref, ושוב בכל שינוי בתוכו. */
+/**
+ * טווחי הקוד בתוך שורה של Markdown (end לא כלול): רצף של ` שנסגר ברצף הבא באורך זהה בדיוק, כמו ב-CommonMark
+ * (סעיף 6.1, Code spans). רצף בלי סוגר הוא טקסט, ולכן שורת גדר כמו ```python לא נחשבת קוד בתוך שורה.
+ * מעבר אחד שאוסף את הרצפים, ואז התאמה עם מצביע לכל אורך שרק מתקדם: ליניארי באורך השורה.
+ * לא מטופל: ` אחרי \ (escape), שלפי CommonMark אינו פותח קוד. נדיר במקור של מסמך, ולכל היותר מבודד קטע מיותר.
+ */
+export function inlineCodeRanges(line: string): TextRange[] {
+  const runs: { start: number; end: number }[] = [];
+  for (let i = 0; i < line.length; ) {
+    if (line[i] !== "`") {
+      i++;
+      continue;
+    }
+    const start = i;
+    while (i < line.length && line[i] === "`") i++;
+    runs.push({ start, end: i });
+  }
+  const byLength = new Map<number, number[]>();
+  runs.forEach((run, index) => {
+    const len = run.end - run.start;
+    const list = byLength.get(len);
+    if (list) list.push(index);
+    else byLength.set(len, [index]);
+  });
+  const next = new Map<number, number>();
+  const ranges: TextRange[] = [];
+  for (let r = 0; r < runs.length; r++) {
+    const len = runs[r].end - runs[r].start;
+    const list = byLength.get(len)!;
+    let p = next.get(len) ?? 0;
+    while (p < list.length && list[p] <= r) p++;
+    next.set(len, p);
+    if (p === list.length) continue;
+    const close = list[p];
+    ranges.push({ start: runs[r].start, end: runs[close].end });
+    // הרצפים שבתוך הקוד הם חלק ממנו
+    r = close;
+  }
+  return ranges;
+}
+
+/**
+ * קוד בתוך שורה, בבלוק עברי: מקבל dir="auto", כמו קוד בתוך שורה בטקסט של המאמר (rehype-dir-auto.ts).
+ *
+ * הבעיה: בבלוק עברי כל שורה היא פסקה מימין לשמאל, ובשורה "פסקה עם `--flag` באמצע" המקפים יושבים בין עברית
+ * לאות לטינית, מקבלים את הכיוון של הפסקה, ו---flag מוצג flag--. התיקון: הקוד, כולל הגרשיים, נעטף ב-span
+ * עם dir="auto". הדפדפן מבודד אותו מהשורה (unicode-bidi: isolate מגיליון הסגנון שלו), והכיוון שלו נקבע לפי
+ * האות החזקה הראשונה שבו: --flag משמאל לימין, ו-מדריך-התקנה.md מימין לשמאל, בדיוק כמו בטקסט של המאמר.
+ *
+ * רק בשורות שמוצגות מימין לשמאל: לא בדוגמת קוד שבתוך בלוק עברי (rtl-code-ltr), שכבר כולה משמאל לימין.
+ * בטוחה להרצה חוזרת: שורה שכבר יש בה עטיפה מדולגת, ושורה בלי קוד בתוכה לא משתנה בכלל.
+ */
+export function isolateInlineCode(root: ParentNode) {
+  root.querySelectorAll<HTMLElement>("[data-code-block].rtl-code pre .line").forEach((line) => {
+    if (line.closest(".rtl-code-ltr") || line.querySelector(".rtl-inline-code")) return;
+    wrapTextRanges(line, inlineCodeRanges(line.textContent ?? ""), () => {
+      const wrapper = document.createElement("span");
+      wrapper.className = "rtl-inline-code";
+      wrapper.dir = "auto";
+      return wrapper;
+    });
+  });
+}
+
+/**
+ * כל התיקונים של כיוון בתוך בלוקי קוד, אחרי הרינדור. הסדר חשוב: קודם דוגמאות הקוד שבבלוק עברי עוברות
+ * לעטיפה משמאל לימין, ורק אחר כך כל אחד משני האחרים יודע איפה הוא פועל: קוד בתוך שורה רק מחוץ לעטיפה,
+ * ועברית בתוך טוקן רק בבלוק קוד או בתוך העטיפה.
+ */
+export function fixCodeDirections(root: ParentNode) {
+  wrapInnerFences(root);
+  isolateInlineCode(root);
+  isolateHebrewTokens(root);
+}
+
+/** מפעיל את fixCodeDirections על האלמנט שב-ref, ושוב בכל שינוי בתוכו. */
 export function useRtlCodeTokens(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
-    isolateHebrewTokens(root);
-    // השינויים של isolateHebrewTokens עצמה מפעילים את ה-observer פעם נוספת, וזו לא מוצאת מה לעטוף
-    const observer = new MutationObserver(() => isolateHebrewTokens(root));
+    fixCodeDirections(root);
+    // השינויים של fixCodeDirections עצמה מפעילים את ה-observer פעם נוספת, וזו לא מוצאת מה לעטוף
+    const observer = new MutationObserver(() => fixCodeDirections(root));
     observer.observe(root, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, [ref]);
