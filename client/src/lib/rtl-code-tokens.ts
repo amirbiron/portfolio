@@ -18,7 +18,8 @@
  */
 import { useEffect, type RefObject } from "react";
 import { isHebrewMajority } from "./hebrew";
-import { wrapInnerFences, wrapTextRanges, type TextRange } from "./rtl-inner-fences";
+import { wrapInnerFences } from "./rtl-inner-fences";
+import { isolateRtlIslands } from "./rtl-markdown-source";
 
 // הטוקנים של Shiki: כל שורה היא span.line, וכל קטע צבוע בתוכה הוא span עם טקסט בלבד
 const TOKENS = "[data-code-block] pre .line > span";
@@ -50,77 +51,14 @@ export function isolateHebrewTokens(root: ParentNode) {
 }
 
 /**
- * טווחי הקוד בתוך שורה של Markdown (end לא כלול): רצף של ` שנסגר ברצף הבא באורך זהה בדיוק, כמו ב-CommonMark
- * (סעיף 6.1, Code spans). רצף בלי סוגר הוא טקסט, ולכן שורת גדר כמו ```python לא נחשבת קוד בתוך שורה.
- * מעבר אחד שאוסף את הרצפים, ואז התאמה עם מצביע לכל אורך שרק מתקדם: ליניארי באורך השורה.
- * לא מטופל: ` אחרי \ (escape), שלפי CommonMark אינו פותח קוד. נדיר במקור של מסמך, ולכל היותר מבודד קטע מיותר.
- */
-export function inlineCodeRanges(line: string): TextRange[] {
-  const runs: { start: number; end: number }[] = [];
-  for (let i = 0; i < line.length; ) {
-    if (line[i] !== "`") {
-      i++;
-      continue;
-    }
-    const start = i;
-    while (i < line.length && line[i] === "`") i++;
-    runs.push({ start, end: i });
-  }
-  const byLength = new Map<number, number[]>();
-  runs.forEach((run, index) => {
-    const len = run.end - run.start;
-    const list = byLength.get(len);
-    if (list) list.push(index);
-    else byLength.set(len, [index]);
-  });
-  const next = new Map<number, number>();
-  const ranges: TextRange[] = [];
-  for (let r = 0; r < runs.length; r++) {
-    const len = runs[r].end - runs[r].start;
-    const list = byLength.get(len)!;
-    let p = next.get(len) ?? 0;
-    while (p < list.length && list[p] <= r) p++;
-    next.set(len, p);
-    if (p === list.length) continue;
-    const close = list[p];
-    ranges.push({ start: runs[r].start, end: runs[close].end });
-    // הרצפים שבתוך הקוד הם חלק ממנו
-    r = close;
-  }
-  return ranges;
-}
-
-/**
- * קוד בתוך שורה, בבלוק עברי: מקבל dir="auto", כמו קוד בתוך שורה בטקסט של המאמר (rehype-dir-auto.ts).
- *
- * הבעיה: בבלוק עברי כל שורה היא פסקה מימין לשמאל, ובשורה "פסקה עם `--flag` באמצע" המקפים יושבים בין עברית
- * לאות לטינית, מקבלים את הכיוון של הפסקה, ו---flag מוצג flag--. התיקון: הקוד, כולל הגרשיים, נעטף ב-span
- * עם dir="auto". הדפדפן מבודד אותו מהשורה (unicode-bidi: isolate מגיליון הסגנון שלו), והכיוון שלו נקבע לפי
- * האות החזקה הראשונה שבו: --flag משמאל לימין, ו-מדריך-התקנה.md מימין לשמאל, בדיוק כמו בטקסט של המאמר.
- *
- * רק בשורות שמוצגות מימין לשמאל: לא בדוגמת קוד שבתוך בלוק עברי (rtl-code-ltr), שכבר כולה משמאל לימין.
- * בטוחה להרצה חוזרת: שורה שכבר יש בה עטיפה מדולגת, ושורה בלי קוד בתוכה לא משתנה בכלל.
- */
-export function isolateInlineCode(root: ParentNode) {
-  root.querySelectorAll<HTMLElement>("[data-code-block].rtl-code pre .line").forEach((line) => {
-    if (line.closest(".rtl-code-ltr") || line.querySelector(".rtl-inline-code")) return;
-    wrapTextRanges(line, inlineCodeRanges(line.textContent ?? ""), () => {
-      const wrapper = document.createElement("span");
-      wrapper.className = "rtl-inline-code";
-      wrapper.dir = "auto";
-      return wrapper;
-    });
-  });
-}
-
-/**
  * כל התיקונים של כיוון בתוך בלוקי קוד, אחרי הרינדור. הסדר חשוב: קודם דוגמאות הקוד שבבלוק עברי עוברות
- * לעטיפה משמאל לימין, ורק אחר כך כל אחד משני האחרים יודע איפה הוא פועל: קוד בתוך שורה רק מחוץ לעטיפה,
- * ועברית בתוך טוקן רק בבלוק קוד או בתוך העטיפה.
+ * לעטיפה משמאל לימין, ורק אחר כך כל אחד משני האחרים יודע איפה הוא פועל: הקטעים שמשמאל לימין במקור של
+ * Markdown (תא בטבלה, קוד ונוסחה בתוך שורה, ראו rtl-markdown-source.ts) רק מחוץ לעטיפה, ועברית בתוך טוקן
+ * רק בבלוק קוד או בתוך העטיפה.
  */
 export function fixCodeDirections(root: ParentNode) {
   wrapInnerFences(root);
-  isolateInlineCode(root);
+  isolateRtlIslands(root);
   isolateHebrewTokens(root);
 }
 

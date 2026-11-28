@@ -58,7 +58,7 @@ export function fenceOpening(line: string): Opening | null {
  * האם השורה יכולה לסגור גדר: שורה שכולה אותו תו, ואחריו רק רווחים או טאבים. היא סוגרת גדר של אותו תו
  * שאורכה לכל היותר length: ```` לא נסגרת ב-``` (דוגמה 124), ושורה עם שם שפה לא סוגרת (דוגמה 147).
  */
-function closingRun(line: string): { marker: Marker; length: number } | null {
+export function closingRun(line: string): { marker: Marker; length: number } | null {
   let i = 0;
   while (i < line.length && (line[i] === " " || line[i] === "\t")) i++;
   const marker = line[i];
@@ -251,10 +251,10 @@ function splitNode(node: Node, cuts: number[]): Node[] {
 }
 
 /**
- * עוטפת כל טווח ב-ranges (מיקומי תווים ב-textContent של root, ממוינים ולא חופפים) באלמנט ש-makeWrapper
+ * עוטפת כל טווח ב-ranges (מיקומי תווים ב-textContent של root, ממוינים ולא חופפים) באלמנט ש-makeWrapper(i)
  * מחזיר, כילד ישיר של root. מחזירה כמה עטיפות נוספו. מעבר אחד על הילדים, ליניארי באורך התוכן.
  */
-export function wrapTextRanges(root: Node, ranges: TextRange[], makeWrapper: () => HTMLElement): number {
+export function wrapTextRanges(root: Node, ranges: TextRange[], makeWrapper: (index: number) => HTMLElement): number {
   if (!ranges.length) return 0;
   const cuts: number[] = [];
   ranges.forEach((r) => cuts.push(r.start, r.end));
@@ -287,7 +287,7 @@ export function wrapTextRanges(root: Node, ranges: TextRange[], makeWrapper: () 
         : range.start < p.start && p.start < range.end);
     if (inside) {
       if (!wrappers[r]) {
-        wrappers[r] = makeWrapper();
+        wrappers[r] = makeWrapper(r);
         frag.appendChild(wrappers[r]);
       }
       wrappers[r].appendChild(p.node);
@@ -301,7 +301,7 @@ export function wrapTextRanges(root: Node, ranges: TextRange[], makeWrapper: () 
 }
 
 /** ה-code של כל בלוק עברי (שני ה-pre של Shiki בכל בלוק) */
-const RTL_BLOCK_CODE = "[data-code-block].rtl-code pre code";
+export const RTL_BLOCK_CODE = "[data-code-block].rtl-code pre code";
 
 /**
  * עוטפת כל דוגמת קוד שבתוך בלוק עברי ב-<span class="rtl-code-ltr" dir="ltr">, ומחזירה כמה קטעים נעטפו.
