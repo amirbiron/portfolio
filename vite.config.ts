@@ -1,10 +1,8 @@
-import { jsxLocPlugin } from "@builder.io/vite-plugin-jsx-loc";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
-import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
 import { imageSize } from "image-size";
 import { getPageMeta, pages, type PageMeta } from "./client/src/lib/page-meta";
 import { PAGE_HTML_FILE, type PageHtmlFile } from "./shared/const";
@@ -255,8 +253,8 @@ function vitePluginSeo(): Plugin {
         );
       }
 
-      // index.html נשמר פעם אחת, מפוצל סביב ה-head, ולכל עמוד נשמר רק ה-head שלו: הקובץ כולל סקריפט מוטמע
-      // של כ-360KB (מ-vite-plugin-manus-runtime), ועותק מלא לכל עמוד היה מנפח את הקובץ לכ-6MB
+      // index.html נשמר פעם אחת, מפוצל סביב ה-head, ולכל עמוד נשמר רק ה-head שלו: כל העמודים חולקים את
+      // אותו body ואת אותם קבצי JS ו-CSS, וה-head הוא החלק היחיד ששונה ביניהם
       const imageSizes = measureShareImages(publicDir, (message) => this.warn(message));
       const pageHtml: PageHtmlFile = {
         before: parts[0],
@@ -402,7 +400,12 @@ function escapeXml(text: string): string {
     .replace(/'/g, "&apos;");
 }
 
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector(), vitePluginSeo()];
+// בלי vite-plugin-manus-runtime ובלי @builder.io/vite-plugin-jsx-loc: הם כלים של העורך של Manus בלבד.
+// הראשון הטמיע בכל עמוד סקריפט של כ-360KB שמדבר עם חלון העורך (postMessage ל-window.parent), והשני הוסיף
+// לכל אלמנט data-loc עם הקובץ והשורה, שאותו קורא הסקריפט הזה. גם בבנייה, כי לאף אחד מהם אין apply.
+// העורך של Manus עובד על קוד מקביל ולא על הריפו הזה (ראו CLAUDE.md), כך שגם בשרת הפיתוח אין להם צרכן.
+// מקור: dist/index.js בשתי החבילות (vite-plugin-manus-runtime 0.0.57, @builder.io/vite-plugin-jsx-loc 0.1.1)
+const plugins = [react(), tailwindcss(), vitePluginManusDebugCollector(), vitePluginSeo()];
 
 export default defineConfig({
   plugins,
