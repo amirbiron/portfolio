@@ -6,6 +6,7 @@ import { fileURLToPath } from "url";
 import { PAGE_HTML_FILE, type PageHtmlFile } from "../shared/const";
 import { createAiProvider, type ChatTurn } from "./ai";
 import { isKnownAgent, loadAgents } from "./agents";
+import { legacyHostRedirect } from "./legacy-host-redirect";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -83,6 +84,9 @@ async function startServer() {
   const app = express();
   // Render.com מריץ מאחורי reverse proxy — נדרש כדי לקבל IP אמיתי מ-X-Forwarded-For
   app.set("trust proxy", 1);
+  // הכתובת הישנה ב-onrender.com מפנה לכתובת האתר. לפני express.static ולפני כל נתיב אחר, כדי שגם sitemap.xml,
+  // robots.txt והקבצים הסטטיים יופנו. היא קוראת את req.hostname, ש-trust proxy בשורה הקודמת קובע מאיזו כותרת הוא נלקח
+  app.use(legacyHostRedirect(process.env.VITE_SITE_URL));
   const server = createServer(app);
 
   app.use(express.json());

@@ -22,15 +22,22 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- אנליטיקס: קוד המעקב מחשבון Umami Cloud, כמו שהוא מופיע בחשבון, בתוך ה-head כמו בהוראות של Umami.
+         data-domains: הסקריפט לא שולח כלום כשה-hostname של הדף אינו ברשימה, כך שביקורים מ-localhost, מה-CI
+         ומהכתובת הישנה ב-onrender לא נספרים. מעברים בין עמודים באתר נספרים לבד: הסקריפט עוטף את pushState ו-replaceState.
+         מקור: https://docs.umami.is/docs/tracker-configuration, והסקריפט עצמו ב-https://cloud.umami.is/script.js.
+         התגית מחוץ לסמן page-meta, בחלק המשותף לכל העמודים (ראו vitePluginSeo ב-vite.config.ts) -->
+    <script
+      defer
+      src="https://cloud.umami.is/script.js"
+      data-website-id="a987c624-1986-4c24-8699-fa6a1515ceb9"
+      data-domains="amirbiron.com"></script>
   </head>
 
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <script
-      defer
-      src="%VITE_ANALYTICS_ENDPOINT%/umami"
-      data-website-id="%VITE_ANALYTICS_WEBSITE_ID%"></script>
   </body>
 
 </html>
