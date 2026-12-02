@@ -9,16 +9,8 @@ import { spawn } from "node:child_process";
 import { build } from "esbuild";
 import { imageSize } from "image-size";
 
-// אותו נרמול כמו ב-vite.config.ts, כדי שהכתובות הצפויות יהיו זהות לאלה שהבנייה כותבת
-function normalizeSiteUrl(raw) {
-  try {
-    const url = new URL(raw ?? "");
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    return url.href.replace(/\/+$/, "");
-  } catch {
-    return null;
-  }
-}
+// אותה פונקציית נרמול שהבנייה משתמשת בה (loadModule מוגדרת למטה), כדי שהכתובות הצפויות יהיו זהות לאלה שהבנייה כותבת
+const { normalizeSiteUrl } = await loadModule("shared/site-url.ts");
 
 const siteUrl = normalizeSiteUrl(process.env.VITE_SITE_URL);
 if (!siteUrl) {

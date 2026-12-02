@@ -40,3 +40,8 @@ jobs:
 
       - name: Check sitemap.xml, robots.txt and each page's head tags
         run: node scripts/check-seo.mjs
+
+      # ההפניה מהכתובת הישנה ב-onrender.com לכתובת האתר (server/legacy-host-redirect.ts). הבדיקה מריצה את השרת
+      # עם ערכים משלה ל-VITE_SITE_URL, כי היא בודקת גם מה קורה כשהוא חסר או מצביע על הכתובת הישנה
+      - name: Check the redirect from the legacy onrender.com host
+        run: node scripts/check-legacy-redirect.mjs

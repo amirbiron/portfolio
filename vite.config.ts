@@ -6,6 +6,7 @@ import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { imageSize } from "image-size";
 import { getPageMeta, pages, type PageMeta } from "./client/src/lib/page-meta";
 import { PAGE_HTML_FILE, type PageHtmlFile } from "./shared/const";
+import { normalizeSiteUrl } from "./shared/site-url";
 
 // =============================================================================
 // Manus Debug Collector - Vite Plugin
@@ -213,7 +214,7 @@ function vitePluginSeo(): Plugin {
       publicDir = config.publicDir;
       // config.env כולל את משתני VITE_ מהסביבה ומקבצי .env
       const raw = config.env.VITE_SITE_URL;
-      siteUrl = resolveSiteUrl(raw);
+      siteUrl = normalizeSiteUrl(raw);
       // בשרת הפיתוח הכתובת בדרך כלל לא מוגדרת, וזה תקין: משם לא משתפים קישורים ולא נבנית מפה
       if (!siteUrl && config.command === "build") {
         config.logger.warn(
@@ -291,21 +292,6 @@ function vitePluginSeo(): Plugin {
       });
     },
   };
-}
-
-/**
- * הכתובת המלאה של האתר, בלי / בסוף, או null כשהיא חסרה או אינה כתובת http(s) מלאה.
- */
-function resolveSiteUrl(raw: string | undefined): string | null {
-  let url: URL;
-  try {
-    url = new URL(raw ?? "");
-  } catch {
-    // לא כתובת בכלל (חסרה, או בלי פרוטוקול) — הקורא מזהיר בלוג של הבנייה
-    return null;
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-  return url.href.replace(/\/+$/, "");
 }
 
 /**
@@ -403,7 +389,7 @@ function escapeXml(text: string): string {
 // בלי vite-plugin-manus-runtime ובלי @builder.io/vite-plugin-jsx-loc: הם כלים של העורך של Manus בלבד.
 // הראשון הטמיע בכל עמוד סקריפט של כ-360KB שמדבר עם חלון העורך (postMessage ל-window.parent), והשני הוסיף
 // לכל אלמנט data-loc עם הקובץ והשורה, שאותו קורא הסקריפט הזה. גם בבנייה, כי לאף אחד מהם אין apply.
-// העורך של Manus עובד על קוד מקביל ולא על הריפו הזה (ראו CLAUDE.md), כך שגם בשרת הפיתוח אין להם צרכן.
+// העורך של Manus לא עובד על הריפו הזה, כך שגם בשרת הפיתוח אין להם צרכן.
 // מקור: dist/index.js בשתי החבילות (vite-plugin-manus-runtime 0.0.57, @builder.io/vite-plugin-jsx-loc 0.1.1)
 const plugins = [react(), tailwindcss(), vitePluginManusDebugCollector(), vitePluginSeo()];
 
