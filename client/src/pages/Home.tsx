@@ -22,6 +22,8 @@ import { projects } from "@/lib/projects";
 import { testimonials } from "@/lib/testimonials";
 import { blogPosts, blogSlugs } from "@/lib/blog";
 import { useHomeScrollRestoration } from "@/hooks/useScrollRestoration";
+import { useMobileReveal } from "@/hooks/useMobileReveal";
+import { LoadMoreButton } from "@/components/LoadMoreButton";
 
 // קומפוננטת עזר לאנימציית כניסה בגלילה
 function FadeInSection({ children, className = "", delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
@@ -40,6 +42,10 @@ function FadeInSection({ children, className = "", delay = 0 }: { children: Reac
 
 export default function Home() {
   useHomeScrollRestoration();
+  // בנייד כל רשימה מציגה בהתחלה רק חלק, וכפתור "טען עוד" מוסיף. במסך רחב הכל מוצג (ראו useMobileReveal)
+  const projectsReveal = useMobileReveal({ storageKey: "home:visible:projects", total: projects.length, initial: 2, step: 2 });
+  const testimonialsReveal = useMobileReveal({ storageKey: "home:visible:testimonials", total: testimonials.length, initial: 1, step: 2 });
+  const blogReveal = useMobileReveal({ storageKey: "home:visible:blog", total: blogSlugs.length, initial: 2, step: 2 });
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [contactStatus, setContactStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
@@ -239,8 +245,8 @@ export default function Home() {
           </FadeInSection>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {projects.map((project, idx) => (
-              <FadeInSection key={idx} delay={idx * 0.1}>
+            {projects.slice(0, projectsReveal.visible).map((project, idx) => (
+              <FadeInSection key={idx} delay={projectsReveal.delayOf(idx)}>
               <Card
                 className="terminal-window overflow-hidden group hover:scale-105 transition-all duration-300 h-full !py-0 !gap-0"
               >
@@ -326,6 +332,12 @@ export default function Home() {
               </FadeInSection>
             ))}
           </div>
+
+          {projectsReveal.hasMore && (
+            <div className="mt-8">
+              <LoadMoreButton label="טען עוד פרויקטים" tone="primary" onClick={projectsReveal.showMore} />
+            </div>
+          )}
         </div>
       </section>
 
@@ -347,8 +359,8 @@ export default function Home() {
           </FadeInSection>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {testimonials.map((testimonial, idx) => (
-              <FadeInSection key={idx} delay={idx * 0.1}>
+            {testimonials.slice(0, testimonialsReveal.visible).map((testimonial, idx) => (
+              <FadeInSection key={idx} delay={testimonialsReveal.delayOf(idx)}>
                 {/* הכרטיס כולו הוא קישור אחד לעמוד ההמלצה */}
                 <Link href={`/testimonial/${testimonial.slug}`} className="block h-full">
                 <Card
@@ -400,6 +412,12 @@ export default function Home() {
               </FadeInSection>
             ))}
           </div>
+
+          {testimonialsReveal.hasMore && (
+            <div className="mt-8">
+              <LoadMoreButton label="צפה בעוד עדויות" tone="accent" onClick={testimonialsReveal.showMore} />
+            </div>
+          )}
         </div>
       </section>
 
@@ -421,10 +439,10 @@ export default function Home() {
           </FadeInSection>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {blogSlugs.map((slug, idx) => {
+            {blogSlugs.slice(0, blogReveal.visible).map((slug, idx) => {
               const post = blogPosts[slug];
               return (
-              <FadeInSection key={idx} delay={idx * 0.1}>
+              <FadeInSection key={idx} delay={blogReveal.delayOf(idx)}>
               <Link href={`/blog/${slug}`} className="block h-full">
               <Card
                 className="terminal-window hover:scale-105 transition-all duration-300 cursor-pointer h-full !py-0 !gap-0"
@@ -452,6 +470,12 @@ export default function Home() {
               );
             })}
           </div>
+
+          {blogReveal.hasMore && (
+            <div className="mt-8">
+              <LoadMoreButton label="עוד מאמרים בבקשה" tone="destructive" onClick={blogReveal.showMore} />
+            </div>
+          )}
         </div>
       </section>
 

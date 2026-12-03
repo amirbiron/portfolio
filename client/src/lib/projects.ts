@@ -49,7 +49,200 @@ export interface AskAiConfig {
   suggestions: string[];
 }
 
+/**
+ * הסדר כאן הוא סדר הכרטיסים בדף הבית בכל המסכים, וגם סדר כפתור "הפרויקט הבא" בעמוד הפרויקט.
+ * בנייד דף הבית מציג בהתחלה רק את שני הראשונים (ראו useMobileReveal), ולכן CodeKeeper ו-myAgent בראש.
+ */
 export const projects: ProjectData[] = [
+  {
+    slug: "codekeeper",
+    title: "CodeKeeper",
+    description:
+      "מקום לשמור קוד, מסמכים ופתקים, שסוכני AI מתחברים אליו, קוראים בו וכותבים בו. הבסיס לתיעוד חי של הפרויקט.",
+    subtitle: "קוד, מסמכים ופתקים, שהסוכן שלך קורא ומעדכן",
+    fullDescription:
+      "CodeKeeper הוא WebApp (ובוט טלגרם) לשמירת קוד ומסמכי Markdown, עם לוחות פתקים, אוספים של קבצים וחיפוש סמנטי בקבצים שלך. דרך שרת MCP, סוכנים כמו Claude Code, Claude.ai ו-Gemini קוראים וכותבים בקבצים ובפתקים. הם מעדכנים מסמך תיעוד לכל נושא מורכב, כך שסשן חדש מתחיל מההחלטות שכבר התקבלו. הבוט מגבה ריפואים מגיטהאב לקובץ ZIP ומשחזר אותם בלחיצה.",
+    tech: [
+      "Python",
+      "Flask",
+      "Telegram Bot API",
+      "GitHub API",
+      "MongoDB",
+      "Redis",
+      "Docker",
+      "OpenTelemetry",
+      "Prometheus",
+      "Grafana",
+    ],
+    image: "/projects/codekeeper-card.webp",
+    screenshots: [
+      "/projects/Screenshot_20260313_202612_Telegram.jpg",
+      "/projects/Screenshot_20260313_202856_Telegram.jpg",
+      "/projects/Screenshot_20260313_203519_Chrome.jpg",
+      "/projects/Screenshot_20260313_203916_Chrome.jpg",
+    ],
+    mermaidDiagram: `flowchart TB
+  subgraph Clients["לקוחות"]
+    direction LR
+    TG["Telegram"]
+    WB["Web Browser"]
+    AG["AI Agents<br/>Claude Code · Claude.ai · Gemini"]
+  end
+
+  subgraph Services["Render"]
+    direction LR
+    BOT["Telegram Bot · Oregon<br/>handlers · AI Advisor<br/>single-instance lock"]
+    WEB["Flask WebApp · Oregon<br/>notes · threads · reminders<br/>semantic search · observability"]
+    MCP["MCP Server · Frankfurt<br/>tools · FIFO write queue<br/>privacy gate · Agent Primer"]
+  end
+
+  MONGO[("MongoDB Atlas · Frankfurt<br/>files · notes · vectors")]
+
+  subgraph External["External"]
+    direction LR
+    GH["GitHub"]
+    GD["Google Drive"]
+    GEM["Gemini<br/>embeddings · LLM"]
+    PUSH["Web Push"]
+  end
+
+  subgraph Ops["Docs & Monitoring"]
+    direction LR
+    GHA["GitHub Actions<br/>docs build + sections export"]
+    MON["Monitoring<br/>Sentry · PostHog"]
+  end
+
+  TG --> BOT
+  WB --> WEB
+  AG --> MCP
+  BOT --> MONGO
+  WEB --> MONGO
+  MCP --> MONGO
+  BOT --> GH
+  MCP --> GH
+  WEB --> GD
+  BOT --> GEM
+  WEB --> GEM
+  WEB --> PUSH
+  GHA --> WEB
+  Services -.-> MON`,
+    demo: "https://codekeeper-webapp.onrender.com",
+    repo: "https://github.com/amirbiron/CodeBot",
+    challenges: [
+      "פרסור של Markdown, כך שהסוכן מקבל את רשימת הכותרות עם הגודל בבתים של כל סעיף, וקורא רק את הסעיף שהוא צריך, גם ממסמך של 100KB.",
+      "חיפוש סמנטי בעברית: חיתוך קבצים לפי תקציב בבתים, כי מודל האמבדינג חותך בשקט כל מה שעובר את המגבלה. בנוסף יש סינון של קטעים \"מספריים\", שהסף שלו כויל על כל הקטעים בפרודקשן.",
+      "ערכות עיצוב מיובאות: מיפוי של ערכות VS Code לטוקנים של הממשק של CodeKeeper",
+    ],
+    features: [
+      "תיעוד חי לפי נושא: מסמכים שהסוכן קורא לפני עבודה ומעדכן עם הממצאים",
+      "הוראות לסוכן (פריימר) שמגיעות לכל סשן חדש של Claude Code תוך דקה מהעריכה",
+      "לוחות פתקים בכתב יד, עם Markdown מלא, תזכורות והתראות פוש",
+      "שרשורי תגובות על פתקים בין המשתמש לסוכן, עם התראה בשני הכיוונים",
+      // התו \u200E (LRM) לפני ".md": בלעדיו הנקודה, שיושבת בין מילה עברית לאנגלית, מקבלת את כיוון הפסקה (RTL) ומוצגת כ-"md."
+      "תצוגת Markdown מלאה למסמכי \u200E.md עם סימניות ותוכן עניינים צף לניווט נוח ומהיר",
+      "ייצוא Markdown ל-HTML מעוצב",
+      "ייבוא ערכות עיצוב בפורמט של VS Code",
+      "היסטוריית גרסאות מלאה לכל קובץ",
+      "גיבוי אוטומטי של כל הקבצים, הפתקים והאוספים לשרת או ל-Google Drive",
+      "גיבוי ריפואים מגיטהאב ל-ZIP, שחזור, ויצירת ריפו חדש מ-ZIP",
+    ],
+    askAi: {
+      intro: {
+        before: "אני סוכן ה-AI של אמיר. אני יודע הכל על",
+        highlight: "CodeKeeper",
+        after: "— פרויקט הדגל שלו.",
+      },
+      suggestions: [
+        "מה הפרויקט הזה עושה?",
+        "איזה טכנולוגיות נמצאות בשימוש?",
+        "מה האתגר הטכני הגדול ביותר?",
+      ],
+    },
+  },
+  {
+    slug: "myagent",
+    title: "myAgent",
+    clientProject: true,
+    description:
+      "סוכן מכירות אישי לוואטסאפ וטלגרם — מנהל בשבילך שיחות התעניינות כשאתה לא זמין",
+    subtitle: "סוכן AI אישי לוואטסאפ וטלגרם עם בסיס ידע אישי ודשבורד ניהול",
+    fullDescription:
+      "סוכן AI אישי שמנהל בשבילך שיחות מכירה והתעניינות בוואטסאפ ובטלגרם, כשאתה לא זמין לענות בעצמך — מבוסס על בסיס ידע שאתה מכניס ועל הטון שלך. Listener נפרד לכל ערוץ נכנס לאותו backend, השיחות מופרדות לפי ערוץ.",
+    tech: [
+      "FastAPI",
+      "MongoDB",
+      "Node.js",
+      "whatsapp-web.js",
+      "Telethon",
+      "Next.js 14",
+      "Tailwind",
+      "Gemini 2.5 Pro",
+      "Claude Sonnet",
+      "Render",
+    ],
+    image: "/projects/myagent-card.webp",
+    screenshots: ["/projects/Screenshot_20260511_190937_Chrome.jpg"],
+    mermaidDiagram: `graph TB
+    subgraph Users["משתמשים"]
+        Customer["Customer - WhatsApp / Telegram"]
+        Owner["Owner - Dashboard"]
+    end
+    subgraph Listeners["Listeners"]
+        WAListener["WhatsApp Listener - Node.js + whatsapp-web.js"]
+        TGListener["Telegram Listener - Python + Telethon"]
+    end
+    subgraph Backend["FastAPI Backend"]
+        Webhook["Webhook Endpoint - WEBHOOK_SECRET"]
+        Router["Channel-aware Router"]
+        AgentCore["Agent Core - Conversation Engine"]
+        RAG["RAG over Personal KB"]
+        Notifier["Telegram Notifier"]
+    end
+    subgraph Models["LLM Backends"]
+        Gemini["Gemini 2.5 Pro"]
+        Claude["Claude Sonnet"]
+    end
+    subgraph Dashboard["Next.js Dashboard"]
+        Toggle["Availability Toggle"]
+        Chats["Live Chats - Takeover"]
+        KBEditor["Knowledge Base Editor"]
+    end
+    subgraph Storage["Storage"]
+        Mongo[("MongoDB - sessions, kb, messages")]
+        Disks[("Persistent Disks - WA/TG sessions")]
+    end
+    Customer --> WAListener
+    Customer --> TGListener
+    WAListener --> Webhook
+    TGListener --> Webhook
+    Webhook --> Router
+    Router --> AgentCore
+    AgentCore --> RAG
+    RAG --> Mongo
+    AgentCore --> Gemini
+    AgentCore --> Claude
+    AgentCore --> Notifier
+    Notifier --> Owner
+    Owner --> Dashboard
+    Dashboard --> Backend
+    WAListener --> Disks
+    TGListener --> Disks`,
+    challenges: [
+      "האזנה במקביל לשני ערוצים (WhatsApp + Telegram) עם הפרדת context לכל שיחה",
+      "החלפת מודלים (Gemini / Claude) דרך משתנה סביבה ללא שינוי קוד",
+      "אבטחה דו-שכבתית — WEBHOOK_SECRET בין listeners ל-backend ו-DASHBOARD_TOKEN ל-API",
+      "שמירת סשנים של WhatsApp ו-Telegram על Persistent Disks כדי לשרוד restarts ב-Render",
+    ],
+    features: [
+      "Listener נפרד ל-WhatsApp ול-Telegram (חשבון אישי, לא בוט) שמזין אותו backend",
+      "הפרדת שיחות לפי ערוץ — אותו איש קשר בשני ערוצים = שתי שיחות נפרדות",
+      "תמיכה ב-2 מודלים (Gemini 2.5 Pro / Claude Sonnet) בלחיצת משתנה סביבה",
+      "RAG פשוט מבסיס ידע אישי שמזין המשתמש",
+      "דשבורד Next.js עם מתג זמין/לא זמין, צפייה והתערבות בשיחות וניהול בסיס הידע",
+      "התראות טלגרם בזמן אמת על כל מענה — אפשרות לקפוץ ולהשתלט על השיחה",
+      "פריסה כשלושה שירותים נפרדים ב-Render עם Persistent Disks",
+    ],
+  },
   {
     slug: "ai-business-bot",
     title: "AI Business Chatbot",
@@ -147,90 +340,6 @@ export const projects: ProjectData[] = [
       "מצב חופשה עם הודעה אוטומטית",
       "Broadcast — שליחת הודעות מרוכזות לכל המשתמשים",
       "פאנל ניהול מלא עם HTMX",
-    ],
-  },
-  {
-    slug: "myagent",
-    title: "myAgent",
-    clientProject: true,
-    description:
-      "סוכן מכירות אישי לוואטסאפ וטלגרם — מנהל בשבילך שיחות התעניינות כשאתה לא זמין",
-    subtitle: "סוכן AI אישי לוואטסאפ וטלגרם עם בסיס ידע אישי ודשבורד ניהול",
-    fullDescription:
-      "סוכן AI אישי שמנהל בשבילך שיחות מכירה והתעניינות בוואטסאפ ובטלגרם, כשאתה לא זמין לענות בעצמך — מבוסס על בסיס ידע שאתה מכניס ועל הטון שלך. Listener נפרד לכל ערוץ נכנס לאותו backend, השיחות מופרדות לפי ערוץ.",
-    tech: [
-      "FastAPI",
-      "MongoDB",
-      "Node.js",
-      "whatsapp-web.js",
-      "Telethon",
-      "Next.js 14",
-      "Tailwind",
-      "Gemini 2.5 Pro",
-      "Claude Sonnet",
-      "Render",
-    ],
-    image: "/projects/myagent-card.webp",
-    screenshots: ["/projects/Screenshot_20260511_190937_Chrome.jpg"],
-    mermaidDiagram: `graph TB
-    subgraph Users["משתמשים"]
-        Customer["Customer - WhatsApp / Telegram"]
-        Owner["Owner - Dashboard"]
-    end
-    subgraph Listeners["Listeners"]
-        WAListener["WhatsApp Listener - Node.js + whatsapp-web.js"]
-        TGListener["Telegram Listener - Python + Telethon"]
-    end
-    subgraph Backend["FastAPI Backend"]
-        Webhook["Webhook Endpoint - WEBHOOK_SECRET"]
-        Router["Channel-aware Router"]
-        AgentCore["Agent Core - Conversation Engine"]
-        RAG["RAG over Personal KB"]
-        Notifier["Telegram Notifier"]
-    end
-    subgraph Models["LLM Backends"]
-        Gemini["Gemini 2.5 Pro"]
-        Claude["Claude Sonnet"]
-    end
-    subgraph Dashboard["Next.js Dashboard"]
-        Toggle["Availability Toggle"]
-        Chats["Live Chats - Takeover"]
-        KBEditor["Knowledge Base Editor"]
-    end
-    subgraph Storage["Storage"]
-        Mongo[("MongoDB - sessions, kb, messages")]
-        Disks[("Persistent Disks - WA/TG sessions")]
-    end
-    Customer --> WAListener
-    Customer --> TGListener
-    WAListener --> Webhook
-    TGListener --> Webhook
-    Webhook --> Router
-    Router --> AgentCore
-    AgentCore --> RAG
-    RAG --> Mongo
-    AgentCore --> Gemini
-    AgentCore --> Claude
-    AgentCore --> Notifier
-    Notifier --> Owner
-    Owner --> Dashboard
-    Dashboard --> Backend
-    WAListener --> Disks
-    TGListener --> Disks`,
-    challenges: [
-      "האזנה במקביל לשני ערוצים (WhatsApp + Telegram) עם הפרדת context לכל שיחה",
-      "החלפת מודלים (Gemini / Claude) דרך משתנה סביבה ללא שינוי קוד",
-      "אבטחה דו-שכבתית — WEBHOOK_SECRET בין listeners ל-backend ו-DASHBOARD_TOKEN ל-API",
-      "שמירת סשנים של WhatsApp ו-Telegram על Persistent Disks כדי לשרוד restarts ב-Render",
-    ],
-    features: [
-      "Listener נפרד ל-WhatsApp ול-Telegram (חשבון אישי, לא בוט) שמזין אותו backend",
-      "הפרדת שיחות לפי ערוץ — אותו איש קשר בשני ערוצים = שתי שיחות נפרדות",
-      "תמיכה ב-2 מודלים (Gemini 2.5 Pro / Claude Sonnet) בלחיצת משתנה סביבה",
-      "RAG פשוט מבסיס ידע אישי שמזין המשתמש",
-      "דשבורד Next.js עם מתג זמין/לא זמין, צפייה והתערבות בשיחות וניהול בסיס הידע",
-      "התראות טלגרם בזמן אמת על כל מענה — אפשרות לקפוץ ולהשתלט על השיחה",
-      "פריסה כשלושה שירותים נפרדים ב-Render עם Persistent Disks",
     ],
   },
   {
@@ -682,111 +791,6 @@ export const projects: ProjectData[] = [
       "מערכת בטיחות דו-שכבתית — מסווג מהיר + מסווג LLM (עברית + אנגלית)",
       "Prompt Lab — כלי A/B testing לפרומפטים (admin)",
     ],
-  },
-  {
-    slug: "codekeeper",
-    title: "CodeKeeper",
-    description:
-      "מקום לשמור קוד, מסמכים ופתקים, שסוכני AI מתחברים אליו, קוראים בו וכותבים בו. הבסיס לתיעוד חי של הפרויקט.",
-    subtitle: "קוד, מסמכים ופתקים, שהסוכן שלך קורא ומעדכן",
-    fullDescription:
-      "CodeKeeper הוא WebApp (ובוט טלגרם) לשמירת קוד ומסמכי Markdown, עם לוחות פתקים, אוספים של קבצים וחיפוש סמנטי בקבצים שלך. דרך שרת MCP, סוכנים כמו Claude Code, Claude.ai ו-Gemini קוראים וכותבים בקבצים ובפתקים. הם מעדכנים מסמך תיעוד לכל נושא מורכב, כך שסשן חדש מתחיל מההחלטות שכבר התקבלו. הבוט מגבה ריפואים מגיטהאב לקובץ ZIP ומשחזר אותם בלחיצה.",
-    tech: [
-      "Python",
-      "Flask",
-      "Telegram Bot API",
-      "GitHub API",
-      "MongoDB",
-      "Redis",
-      "Docker",
-      "OpenTelemetry",
-      "Prometheus",
-      "Grafana",
-    ],
-    image: "/projects/codekeeper-card.webp",
-    screenshots: [
-      "/projects/Screenshot_20260313_202612_Telegram.jpg",
-      "/projects/Screenshot_20260313_202856_Telegram.jpg",
-      "/projects/Screenshot_20260313_203519_Chrome.jpg",
-      "/projects/Screenshot_20260313_203916_Chrome.jpg",
-    ],
-    mermaidDiagram: `flowchart TB
-  subgraph Clients["לקוחות"]
-    direction LR
-    TG["Telegram"]
-    WB["Web Browser"]
-    AG["AI Agents<br/>Claude Code · Claude.ai · Gemini"]
-  end
-
-  subgraph Services["Render"]
-    direction LR
-    BOT["Telegram Bot · Oregon<br/>handlers · AI Advisor<br/>single-instance lock"]
-    WEB["Flask WebApp · Oregon<br/>notes · threads · reminders<br/>semantic search · observability"]
-    MCP["MCP Server · Frankfurt<br/>tools · FIFO write queue<br/>privacy gate · Agent Primer"]
-  end
-
-  MONGO[("MongoDB Atlas · Frankfurt<br/>files · notes · vectors")]
-
-  subgraph External["External"]
-    direction LR
-    GH["GitHub"]
-    GD["Google Drive"]
-    GEM["Gemini<br/>embeddings · LLM"]
-    PUSH["Web Push"]
-  end
-
-  subgraph Ops["Docs & Monitoring"]
-    direction LR
-    GHA["GitHub Actions<br/>docs build + sections export"]
-    MON["Monitoring<br/>Sentry · PostHog"]
-  end
-
-  TG --> BOT
-  WB --> WEB
-  AG --> MCP
-  BOT --> MONGO
-  WEB --> MONGO
-  MCP --> MONGO
-  BOT --> GH
-  MCP --> GH
-  WEB --> GD
-  BOT --> GEM
-  WEB --> GEM
-  WEB --> PUSH
-  GHA --> WEB
-  Services -.-> MON`,
-    demo: "https://codekeeper-webapp.onrender.com",
-    repo: "https://github.com/amirbiron/CodeBot",
-    challenges: [
-      "פרסור של Markdown, כך שהסוכן מקבל את רשימת הכותרות עם הגודל בבתים של כל סעיף, וקורא רק את הסעיף שהוא צריך, גם ממסמך של 100KB.",
-      "חיפוש סמנטי בעברית: חיתוך קבצים לפי תקציב בבתים, כי מודל האמבדינג חותך בשקט כל מה שעובר את המגבלה. בנוסף יש סינון של קטעים \"מספריים\", שהסף שלו כויל על כל הקטעים בפרודקשן.",
-      "ערכות עיצוב מיובאות: מיפוי של ערכות VS Code לטוקנים של הממשק של CodeKeeper",
-    ],
-    features: [
-      "תיעוד חי לפי נושא: מסמכים שהסוכן קורא לפני עבודה ומעדכן עם הממצאים",
-      "הוראות לסוכן (פריימר) שמגיעות לכל סשן חדש של Claude Code תוך דקה מהעריכה",
-      "לוחות פתקים בכתב יד, עם Markdown מלא, תזכורות והתראות פוש",
-      "שרשורי תגובות על פתקים בין המשתמש לסוכן, עם התראה בשני הכיוונים",
-      // התו \u200E (LRM) לפני ".md": בלעדיו הנקודה, שיושבת בין מילה עברית לאנגלית, מקבלת את כיוון הפסקה (RTL) ומוצגת כ-"md."
-      "תצוגת Markdown מלאה למסמכי \u200E.md עם סימניות ותוכן עניינים צף לניווט נוח ומהיר",
-      "ייצוא Markdown ל-HTML מעוצב",
-      "ייבוא ערכות עיצוב בפורמט של VS Code",
-      "היסטוריית גרסאות מלאה לכל קובץ",
-      "גיבוי אוטומטי של כל הקבצים, הפתקים והאוספים לשרת או ל-Google Drive",
-      "גיבוי ריפואים מגיטהאב ל-ZIP, שחזור, ויצירת ריפו חדש מ-ZIP",
-    ],
-    askAi: {
-      intro: {
-        before: "אני סוכן ה-AI של אמיר. אני יודע הכל על",
-        highlight: "CodeKeeper",
-        after: "— פרויקט הדגל שלו.",
-      },
-      suggestions: [
-        "מה הפרויקט הזה עושה?",
-        "איזה טכנולוגיות נמצאות בשימוש?",
-        "מה האתגר הטכני הגדול ביותר?",
-      ],
-    },
   },
   {
     slug: "codekeeper-mcp",

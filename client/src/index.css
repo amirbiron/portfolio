@@ -196,6 +196,46 @@
     }
   }
 
+  /* קרן הלייזר שמקיפה את כפתור "טען עוד" (LoadMoreButton), לפי laser-border מ-finesse: ריבוע עם conic-gradient
+     שמסתובב מאחורי הכפתור, ורואים ממנו רק את 2 הפיקסלים שבין קצה הכפתור לתוכן שלו.
+     ב-finesse הריבוע הוא inset: -40% על כרטיס כמעט ריבועי. הכפתור כאן רחב ונמוך, ולכן הריבוע ברוחב 150% מהכפתור
+     ובאותו גובה: ריבוע שגדול מהאלכסון של הכפתור מכסה את כל המסגרת בכל זווית של הסיבוב.
+     הצבע מגיע מ---laser-color שהכפתור מגדיר, כדי שיתאים לצבע של כל סקשן */
+  .load-more-laser {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 150%;
+    aspect-ratio: 1;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      transparent 300deg,
+      var(--laser-color) 340deg,
+      color-mix(in oklch, var(--laser-color), white 60%) 355deg,
+      transparent 360deg
+    );
+    animation: load-more-laser-spin 3s linear infinite;
+  }
+
+  @keyframes load-more-laser-spin {
+    from {
+      transform: translate(-50%, -50%) rotate(0turn);
+    }
+    to {
+      transform: translate(-50%, -50%) rotate(1turn);
+    }
+  }
+
+  /* בהפחתת תנועה הלייזר לא מסתובב, ובמקומו מסגרת קבועה באותו צבע, כדי שהכפתור עדיין ייראה ככפתור */
+  @media (prefers-reduced-motion: reduce) {
+    .load-more-laser {
+      animation: none;
+      transform: translate(-50%, -50%);
+      background: color-mix(in oklch, var(--laser-color) 60%, transparent);
+    }
+  }
+
   /* Neon glow effect */
   .neon-glow {
     text-shadow: 0 0 10px currentColor, 0 0 20px currentColor, 0 0 30px currentColor;
