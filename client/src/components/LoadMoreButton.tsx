@@ -1,8 +1,9 @@
 /**
  * כפתור "טען עוד" שמופיע בנייד מתחת לכרטיסים בדף הבית (useMobileReveal), ונעלם כשכל הכרטיסים מוצגים.
  * קרן לייזר מקיפה את הכפתור בלי הפסקה, כדי שייראה מזמין ללחיצה (load-more-laser ב-index.css,
- * לפי laser-border מ-finesse). ההתאמות לאתר: פינות ישרות כמו כל האתר (--radius: 0), רקע כמו של הכרטיסים
- * (bg-card של terminal-window), מסגרת של 2 פיקסלים כמו שלהם, וצבע הלייזר והטקסט לפי הצבע של כותרת הסקשן.
+ * לפי laser-border מ-finesse). הפינות מעוגלות כמו במקור (rounded-2xl בחוץ, 14px בפנים), אף שבשאר העמוד
+ * הפינות ישרות: ככה הוא נראה ככפתור ולא כעוד כרטיס. הרוחב לפי הטקסט, והכפתור במרכז השורה.
+ * צבע הלייזר, המסגרת, הגוון והטקסט לפי הצבע של כותרת הסקשן (load-more-button ו-load-more-face ב-index.css).
  */
 
 import type { CSSProperties } from "react";
@@ -32,7 +33,7 @@ export function LoadMoreButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "group relative block w-full overflow-hidden p-[2px] outline-none transition-transform focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.98] motion-reduce:active:scale-100",
+        "load-more-button relative mx-auto block w-fit overflow-hidden rounded-2xl p-[2px] outline-none transition-transform focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.98] motion-reduce:active:scale-100",
         toneText[tone]
       )}
       style={{ "--laser-color": `var(--${tone})` } as CSSProperties}
@@ -40,7 +41,7 @@ export function LoadMoreButton({
       <span aria-hidden className="load-more-laser" />
       <span
         dir="rtl"
-        className="relative block bg-card px-6 py-3 font-mono text-sm font-bold transition-colors group-hover:bg-muted"
+        className="load-more-face relative block whitespace-nowrap rounded-[14px] px-6 py-3 font-mono text-sm font-bold"
       >
         {label}
       </span>

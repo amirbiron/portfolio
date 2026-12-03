@@ -199,7 +199,8 @@
   /* קרן הלייזר שמקיפה את כפתור "טען עוד" (LoadMoreButton), לפי laser-border מ-finesse: ריבוע עם conic-gradient
      שמסתובב מאחורי הכפתור, ורואים ממנו רק את 2 הפיקסלים שבין קצה הכפתור לתוכן שלו.
      ב-finesse הריבוע הוא inset: -40% על כרטיס כמעט ריבועי. הכפתור כאן רחב ונמוך, ולכן הריבוע ברוחב 150% מהכפתור
-     ובאותו גובה: ריבוע שגדול מהאלכסון של הכפתור מכסה את כל המסגרת בכל זווית של הסיבוב.
+     ובאותו גובה: ריבוע שגדול מהאלכסון של הכפתור מכסה את כל המסגרת בכל זווית של הסיבוב (גם כשהכפתור
+     ברוחב הטקסט: 150% מהרוחב גדול מהאלכסון כל עוד הכפתור רחב יותר מגובהו).
      הצבע מגיע מ---laser-color שהכפתור מגדיר, כדי שיתאים לצבע של כל סקשן */
   .load-more-laser {
     position: absolute;
@@ -233,6 +234,28 @@
       animation: none;
       transform: translate(-50%, -50%);
       background: color-mix(in oklch, var(--laser-color) 60%, transparent);
+    }
+  }
+
+  /* המסגרת שנראית תמיד: קו עמום בצבע הסקשן מתחת ללייזר. הלייזר מכסה רק כשישית מההיקף בכל רגע,
+     ובלי הקו הזה לרוב ההיקף לא היה קצה בכלל, והכפתור נבלע ברקע */
+  .load-more-button {
+    background-color: color-mix(in oklch, var(--laser-color) 35%, transparent);
+  }
+
+  /* פני הכפתור: גוון של צבע הסקשן על רקע העמוד, כמו bg-primary/20 בכפתורי Details. הצבע של הכרטיסים (--card)
+     כמעט זהה לרקע העמוד, ולכן לא הספיק. הגוון אטום (ערבוב עם --background ולא עם שקיפות), כדי שהריבוע
+     המסתובב שמאחוריו לא ייראה דרכו. הערבוב ב-oklab ולא ב-oklch: ב-oklch הדפדפן מערבב את הגוון לאורך גלגל הצבעים
+     בדרך הקצרה, ולרקע העמוד יש גוון ורוד (330) אף שהוא כמעט אפור, ולכן ירוק (145) יצא בורדו (נמדד: גוון 1.5).
+     ב-oklab הרכיבים מתערבבים ישירות, ורקע כמעט אפור כמעט לא משנה את הגוון */
+  .load-more-face {
+    background-color: color-mix(in oklab, var(--laser-color) 18%, var(--background));
+    transition: background-color 0.2s;
+  }
+
+  @media (hover: hover) {
+    .load-more-button:hover .load-more-face {
+      background-color: color-mix(in oklab, var(--laser-color) 28%, var(--background));
     }
   }
 
