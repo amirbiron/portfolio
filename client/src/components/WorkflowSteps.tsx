@@ -8,10 +8,10 @@
  *    רואה את כל השלבים גמורים מיד, בלי ספינר ובלי ציור.
  * 4. לפני כל שלב מספר בסגנון יומן, [1/6], בכיוון משמאל לימין, כדי שהסוגריים והלוכסן לא יתהפכו בתוך שורה עברית.
  */
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import type { WorkflowStep } from "@/lib/workflow";
+import { workflowNoteParts, type WorkflowStep } from "@/lib/workflow";
 
 /** הזמן שכל שלב "רץ" לפני שהוא מסתיים, כמו ברכיב המקורי */
 const STEP_MS = 1100;
@@ -123,13 +123,28 @@ export function WorkflowSteps({
               >
                 {step.text}
               </p>
-              {step.note && (
-                // אותו מראה כמו ציטוט בבלוג (.prose blockquote ב-blog-styles.css): קו בצבע primary בצד שממנו
-                // קוראים, ריווח פנימי, טקסט עמום ונטוי
-                <blockquote className="mt-3 border-s-4 border-primary ps-4 text-sm italic text-muted-foreground">
-                  {step.note}
-                </blockquote>
-              )}
+              {/* אותו מראה כמו ציטוט בבלוג (.prose blockquote ב-blog-styles.css): קו בצבע primary בצד שממנו
+                  קוראים, ריווח פנימי, טקסט עמום ונטוי. בפנים רשימת הגדרות (dl): כל חלק ("מה תקבל", "מה צריך ממך")
+                  הוא כותרת (dt) והטקסט שלה (dd). הכותרת מודגשת, בהירה יותר ולא נטויה (not-italic, כלומר
+                  font-style: normal), כדי שתיראה ככותרת ולא כהמשך הטקסט. ל-dd אין הזחה, כי ה-preflight של Tailwind
+                  מאפס margin לכל אלמנט (node_modules/tailwindcss/preflight.css, גרסה 4.1.14) */}
+              <blockquote className="mt-3 border-s-4 border-primary ps-4 text-sm italic text-muted-foreground">
+                <dl>
+                  {workflowNoteParts(step.note).map((part, j) => (
+                    <Fragment key={part.label}>
+                      <dt
+                        className={cn(
+                          "font-bold not-italic text-foreground/80",
+                          j > 0 && "mt-2"
+                        )}
+                      >
+                        {part.label}
+                      </dt>
+                      <dd>{part.text}</dd>
+                    </Fragment>
+                  ))}
+                </dl>
+              </blockquote>
             </div>
           </li>
         );
