@@ -102,8 +102,37 @@ async function startServer() {
   const contactLimiter = createRateLimiter(3, 60_000);
   const aiLimiter = createRateLimiter(10, 60_000);
 
+  // כתובות שמותר להן לשלוח את טופס יצירת הקשר מדפדפן שנמצא באתר אחר.
+  // האתר החדש יושב ב-GitHub Pages, כך שהבקשה שלו מגיעה מכתובת אחרת, והדפדפן חוסם אותה
+  // כל עוד השרת לא מאשר את הכתובת הזו בכותרות CORS. האתר הזה עצמו לא צריך אישור (אותה כתובת).
+  const contactAllowedOrigins = new Set(["https://amirbiron.github.io"]);
+
+  // כותרות CORS לנתיב יצירת הקשר. הכתובת המאושרת משתנה לפי הבקשה,
+  // ולכן גם Vary: Origin, כדי שמטמון לא יגיש תשובה של כתובת אחת לכתובת אחרת.
+  // מקור: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS
+  const contactCors: express.RequestHandler = (req, res, next) => {
+    res.vary("Origin");
+    const origin = req.headers.origin;
+    const allowedOrigin = typeof origin === "string" && contactAllowedOrigins.has(origin) ? origin : null;
+    if (allowedOrigin) res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+
+    // בקשת הבדיקה המקדימה (OPTIONS) שהדפדפן שולח לפני POST עם JSON: עונים בלי לגעת בהגבלת הקצב
+    if (req.method === "OPTIONS") {
+      if (allowedOrigin) {
+        res.setHeader("Access-Control-Allow-Methods", "POST");
+        res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+        res.setHeader("Access-Control-Max-Age", "86400");
+      }
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  };
+
+  app.options("/api/contact", contactCors);
+
   // שליחת הודעת יצירת קשר דרך טלגרם
-  app.post("/api/contact", async (req, res) => {
+  app.post("/api/contact", contactCors, async (req, res) => {
     try {
       // הגנה מפני body חסר (בקשה ללא Content-Type: application/json)
       if (!req.body) {
@@ -126,7 +155,7 @@ async function startServer() {
         return;
       }
 
-      const { email, message } = req.body;
+      const { email, message, name, topic } = req.body;
       if (!email || !message) {
         res.status(400).json({ error: "Email and message are required" });
         return;
@@ -136,7 +165,17 @@ async function startServer() {
       const escapeHtml = (s: string) =>
         s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-      const text = `🚀 <b>ליד חדש מהפורטפוליו!</b>\n\n📧 <b>מאת:</b> ${escapeHtml(email)}\n💬 <b>הודעה:</b> ${escapeHtml(message)}`;
+      // שם ונושא אופציונליים: הטופס של האתר החדש שולח אותם, הטופס של האתר הזה לא.
+      // שורה מופיעה רק כשהשדה הוא מחרוזת לא ריקה
+      const optionalLine = (label: string, value: unknown) =>
+        typeof value === "string" && value.trim() ? `${label} ${escapeHtml(value.trim())}\n` : "";
+
+      const text =
+        `🚀 <b>ליד חדש מהפורטפוליו!</b>\n\n` +
+        optionalLine("👤 <b>שם:</b>", name) +
+        `📧 <b>מאת:</b> ${escapeHtml(email)}\n` +
+        optionalLine("🏷️ <b>נושא:</b>", topic) +
+        `💬 <b>הודעה:</b> ${escapeHtml(message)}`;
 
       const tgRes = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: "POST",
