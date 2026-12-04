@@ -125,18 +125,16 @@ export function WorkflowSteps({
               </p>
               {/* אותו מראה כמו ציטוט בבלוג (.prose blockquote ב-blog-styles.css): קו בצבע primary בצד שממנו
                   קוראים, ריווח פנימי, טקסט עמום ונטוי. בפנים רשימת הגדרות (dl): כל חלק ("מה תקבל", "מה צריך ממך")
-                  הוא כותרת (dt) והטקסט שלה (dd). הכותרת מודגשת, בהירה יותר ולא נטויה (not-italic, כלומר
-                  font-style: normal), כדי שתיראה ככותרת ולא כהמשך הטקסט. ל-dd אין הזחה, כי ה-preflight של Tailwind
-                  מאפס margin לכל אלמנט (node_modules/tailwindcss/preflight.css, גרסה 4.1.14) */}
+                  הוא כותרת (dt) והטקסט שלה (dd). לכותרת אין צבע משלה: היא חלק מהציטוט, ולכן יורשת ממנו את הירוק
+                  העמום כמו הטקסט. היא בולטת רק בזכות המשקל והסגנון: מודגשת ולא נטויה (not-italic, כלומר
+                  font-style: normal). ל-dd אין הזחה, כי ה-preflight של Tailwind מאפס margin לכל אלמנט
+                  (node_modules/tailwindcss/preflight.css, גרסה 4.1.14) */}
               <blockquote className="mt-3 border-s-4 border-primary ps-4 text-sm italic text-muted-foreground">
                 <dl>
                   {workflowNoteParts(step.note).map((part, j) => (
                     <Fragment key={part.label}>
                       <dt
-                        className={cn(
-                          "font-bold not-italic text-foreground/80",
-                          j > 0 && "mt-2"
-                        )}
+                        className={cn("font-bold not-italic", j > 0 && "mt-2")}
                       >
                         {part.label}
                       </dt>
