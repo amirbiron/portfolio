@@ -42,6 +42,24 @@ const rehypePlugins: StreamdownProps["rehypePlugins"] = [
   rehypeRtlCodeBlocks,
 ];
 
+/**
+ * תמונה במאמר: לחיצה עליה פותחת אותה בגודל מלא בלשונית חדשה. דיאגרמה רחבה מתכווצת בטלפון
+ * לרוחב העמודה, והטקסט שבה כבר לא נקרא, אז צריך דרך לראות אותה בגודל המקורי.
+ * הרכיב מחליף את רכיב התמונה של Streamdown, שעוטף את התמונה ב-div עם כפתור הורדה שמופיע רק
+ * במעבר עכבר. כפתור בתוך קישור הוא HTML לא תקין, ולחיצה עליו הייתה גם פותחת את הקישור.
+ * תמונה לבד בפסקה עדיין יוצאת מה-p: Streamdown מחליט את זה לפי props.node.tagName של הילד,
+ * ולא לפי מה שהרכיב מחזיר. מקור: MarkdownParagraph ו-MarkdownImg ב-node_modules/streamdown/dist/index.js
+ * (גרסה 1.4.0), ו-components:{...De,...o} שם, שבו רכיב שמועבר כאן גובר על ברירת המחדל.
+ */
+const markdownComponents: StreamdownProps["components"] = {
+  img: ({ node: _node, src, alt, className, ...props }) =>
+    src ? (
+      <a href={src} target="_blank" rel="noopener" className="my-4 inline-block">
+        <img src={src} alt={alt} loading="lazy" className={`max-w-full rounded-lg ${className ?? ""}`} {...props} />
+      </a>
+    ) : null,
+};
+
 export default function BlogPost() {
   const [, params] = useRoute("/blog/:slug");
   // הערות ומחרוזות בעברית בתוך בלוקי קוד מוצגות מימין לשמאל (ראו rtl-code-tokens.ts)
@@ -132,7 +150,7 @@ export default function BlogPost() {
                     פתוחה. הוא סופר תווי _ גם בתוך קוד בשורה, ולכן `if _is_ip_blocked(ip)` גרם לו להוסיף _ בסוף
                     הפסקה. מאמר בבלוג מגיע שלם, ואין מה להשלים. מקור: Pt ו-Ct ב-node_modules/streamdown/dist/index.js
                     (גרסה 1.4.0), והאפשרות ב-index.d.ts */}
-                <Streamdown rehypePlugins={rehypePlugins} parseIncompleteMarkdown={false}>{post.content}</Streamdown>
+                <Streamdown rehypePlugins={rehypePlugins} components={markdownComponents} parseIncompleteMarkdown={false}>{post.content}</Streamdown>
               </div>
 
               {/* העתקת המאמר גם בסוף, בלי לגלול חזרה למעלה */}
