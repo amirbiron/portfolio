@@ -4,7 +4,7 @@
  */
 
 import "../blog-styles.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { CopyTextButton } from "@/components/CopyTextButton";
 import { ArrowLeft } from "lucide-react";
@@ -12,6 +12,7 @@ import { Link, useRoute } from "wouter";
 import { Streamdown, defaultRehypePlugins, type StreamdownProps } from 'streamdown';
 import { harden } from "rehype-harden";
 import { blogPosts, blogSlugs } from "@/lib/blog";
+import { absolutizeMarkdownUrls } from "@/lib/absolute-markdown-urls";
 import { rehypeDirAuto } from "@/lib/rehype-dir-auto";
 import { rehypeRtlCodeBlocks } from "@/lib/rehype-rtl-code-blocks";
 import { useRtlCodeTokens } from "@/lib/rtl-code-tokens";
@@ -76,8 +77,18 @@ export default function BlogPost() {
   // בלוגים אחרים להצעה בתחתית
   const otherBlogs = blogSlugs.filter((s) => s !== slug);
 
-  // הטקסט שמועתק ללוח: כותרת ותאריך כמו שמוצגים בראש הדף, ואחריהם ה-Markdown המקורי
-  const articleMarkdown = post ? `# ${post.title}\n\n${post.date}\n\n${post.content}` : "";
+  // הטקסט שמועתק ללוח: כותרת ותאריך כמו שמוצגים בראש הדף, ואחריהם ה-Markdown המקורי, עם כתובות
+  // מלאות לתמונות ולקישורים בתוך האתר, כדי שיעבדו גם כשמדביקים את המאמר במקום אחר
+  const articleMarkdown = useMemo(
+    () =>
+      post
+        ? absolutizeMarkdownUrls(
+            `# ${post.title}\n\n${post.date}\n\n${post.content}`,
+            new URL(`/blog/${encodeURIComponent(slug)}`, window.location.origin).href
+          )
+        : "",
+    [post, slug]
+  );
 
   if (!post) {
     return (
