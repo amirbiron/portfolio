@@ -2,7 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import fs from "node:fs";
 import path from "node:path";
-import { defineConfig, type Plugin, type ViteDevServer } from "vite";
+import { defineConfig, normalizePath, type Plugin, type ViteDevServer } from "vite";
 import { imageSize } from "image-size";
 import { getPageMeta, pages, type PageMeta } from "./client/src/lib/page-meta";
 import { PAGE_HTML_FILE, type PageHtmlFile } from "./shared/const";
@@ -156,8 +156,20 @@ function vitePluginManusDebugCollector(): Plugin {
 // SEO: תגיות head לכל עמוד, מפת אתר (sitemap.xml) ו-robots.txt
 // =============================================================================
 
-/** הסמן ב-client/index.html שבמקומו נכנסות תגיות ה-head של העמוד (כותרת, תיאור, og, twitter, canonical) */
+/**
+ * הסמן שבמקומו נכנסות תגיות ה-head של העמוד (כותרת, תיאור, og, twitter, canonical): ב-client/index.html,
+ * ובקובץ של כל עמוד שיש לו מסמך משלו (PageMeta.document, כמו client/card.html)
+ */
 const PAGE_META_PLACEHOLDER = "<!-- page-meta -->";
+
+/** מכניס את תגיות ה-head במקום הסמן. סמן חסר או כפול הוא קובץ שבור, ולכן שגיאה ולא דילוג */
+function insertPageHead(html: string, head: string, file: string): string {
+  const parts = html.split(PAGE_META_PLACEHOLDER);
+  if (parts.length !== 2) {
+    throw new Error(`[seo] ${file} must contain ${PAGE_META_PLACEHOLDER} exactly once (found ${parts.length - 1})`);
+  }
+  return parts.join(head);
+}
 
 /**
  * תמונת השיתוף של האתר, לכל עמוד שאין לו תמונה משלו (PageMeta.image). עמוד פרויקט מקבל את תמונת הכרטיס שלו.
@@ -188,6 +200,11 @@ const IMAGE_TYPES: Record<string, string> = {
  *    - שאר העמודים: אחרי הבנייה, writeBundle לוקח את index.html הסופי (עם שמות הקבצים המגובבים), מפצל אותו
  *      סביב ה-head של דף הבית, ושומר ב-dist/page-html.json את שני החלקים ואת ה-head של כל עמוד.
  *      השרת (server/index.ts) מרכיב משם את העמוד לפי הנתיב. כך השרת לא צריך לדעת דבר על הנתונים או על כתובת האתר.
+ *    - עמוד שיש לו מסמך משלו (PageMeta.document, כרטיס הביקור): writeBundle קורא את הקובץ מ-client/, מכניס את
+ *      ה-head שלו במקום הסמן, ושומר באותו page-html.json את ה-HTML המלא שלו. Vite לא בונה את הקובץ הזה (הוא לא
+ *      נקודת כניסה של הבנייה) ולא מעתיק אותו ל-dist/public, ולכן הוא מוגש רק בכתובת שלו ולא גם ככתובת .html.
+ *      בשרת הפיתוח Vite מגיש את /card מתוך client/card.html (htmlFallbackMiddleware מנסה את הנתיב עם .html),
+ *      ו-transformIndexHtml מכניס לו את ה-head שלו לפי שם הקובץ.
  *    הקישור הקנוני ב-head של ה-HTML המקורי, בכתובת מלאה, ומצביע על העמוד עצמו, כמו שגוגל ממליץ.
  *    מקור: https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls
  *
@@ -205,6 +222,13 @@ const IMAGE_TYPES: Record<string, string> = {
 function vitePluginSeo(): Plugin {
   let siteUrl: string | null = null;
   let publicDir = "";
+  let root = "";
+
+  // העמוד שהמסמך שלו הוא הקובץ הזה, או undefined לקובץ שאינו מסמך של עמוד (index.html).
+  // ctx.filename של Vite הוא נתיב מלא אחרי normalizePath, ולכן גם הצד השני עובר normalizePath.
+  // מקור: getHtmlFilename ב-node_modules/vite/dist/node/chunks/dep-*.js (Vite 7.1.9)
+  const pageOfDocument = (filename: string) =>
+    pages.find((page) => page.document && normalizePath(path.resolve(root, page.document)) === normalizePath(filename));
 
   return {
     name: "seo",
@@ -212,6 +236,8 @@ function vitePluginSeo(): Plugin {
     configResolved(config) {
       // התיקייה client/public, כנתיב מלא: משם נמדדות תמונות השיתוף של העמודים
       publicDir = config.publicDir;
+      // התיקייה client, כנתיב מלא: משם נקראים המסמכים של העמודים שיש להם מסמך משלו (PageMeta.document)
+      root = config.root;
       // config.env כולל את משתני VITE_ מהסביבה ומקבצי .env
       const raw = config.env.VITE_SITE_URL;
       siteUrl = normalizeSiteUrl(raw);
@@ -227,14 +253,10 @@ function vitePluginSeo(): Plugin {
 
     // פונקציה רגילה, בלי order: ב-Vite 7.1 היא רצה אחרי עיבוד ה-HTML של Vite, כך שהוא לא נוגע בתגיות שהיא מכניסה.
     // מקור: resolveHtmlTransforms ו-buildHtmlPlugin ב-node_modules/vite/dist/node/chunks/dep-*.js
-    transformIndexHtml(html) {
-      const parts = html.split(PAGE_META_PLACEHOLDER);
-      if (parts.length !== 2) {
-        throw new Error(
-          `[seo] client/index.html must contain ${PAGE_META_PLACEHOLDER} exactly once (found ${parts.length - 1})`
-        );
-      }
-      return parts.join(renderPageHead(getPageMeta("/"), siteUrl));
+    // בבנייה היא רצה רק על index.html. בשרת הפיתוח גם על מסמך של עמוד (client/card.html), שמקבל את ה-head שלו
+    transformIndexHtml(html, ctx) {
+      const page = pageOfDocument(ctx.filename) ?? getPageMeta("/");
+      return insertPageHead(html, renderPageHead(page, siteUrl), path.relative(PROJECT_ROOT, ctx.filename));
     },
 
     // רץ אחרי שכל הקבצים נכתבו לדיסק, ולכן index.html שנקרא כאן הוא בדיוק הקובץ שהשרת מגיש בדף הבית.
@@ -254,16 +276,29 @@ function vitePluginSeo(): Plugin {
         );
       }
 
-      // index.html נשמר פעם אחת, מפוצל סביב ה-head, ולכל עמוד נשמר רק ה-head שלו: כל העמודים חולקים את
-      // אותו body ואת אותם קבצי JS ו-CSS, וה-head הוא החלק היחיד ששונה ביניהם
+      // index.html נשמר פעם אחת, מפוצל סביב ה-head, ולכל עמוד באפליקציה נשמר רק ה-head שלו: כל העמודים האלה
+      // חולקים את אותו body ואת אותם קבצי JS ו-CSS, וה-head הוא החלק היחיד ששונה ביניהם.
+      // עמוד שיש לו מסמך משלו נשמר במלואו, עם ה-head שלו במקום הסמן
       const imageSizes = measureShareImages(publicDir, (message) => this.warn(message));
       const pageHtml: PageHtmlFile = {
         before: parts[0],
         after: parts[1],
         heads: Object.fromEntries(
           pages
-            .filter((page) => page.path !== "/")
+            .filter((page) => page.path !== "/" && !page.document)
             .map((page) => [page.path, renderPageHead(page, siteUrl, imageSizes)])
+        ),
+        documents: Object.fromEntries(
+          pages.flatMap((page) => {
+            if (!page.document) return [];
+            const file = path.join(root, page.document);
+            const html = insertPageHead(
+              fs.readFileSync(file, "utf-8"),
+              renderPageHead(page, siteUrl, imageSizes),
+              path.relative(PROJECT_ROOT, file)
+            );
+            return [[page.path, html]];
+          })
         ),
       };
       fs.writeFileSync(path.join(options.dir, "..", PAGE_HTML_FILE), JSON.stringify(pageHtml));

@@ -9,6 +9,7 @@
  * עמוד חדש (פרויקט, המלצה או פוסט) נכנס לכאן לבד, מתוך קובץ הנתונים שלו.
  */
 import { blogPosts, blogSlugs } from "./blog";
+import { card } from "./card";
 import { projects } from "./projects";
 import { testimonials } from "./testimonials";
 
@@ -33,6 +34,12 @@ export interface PageMeta {
    * בלי השדה העמוד מקבל את תמונת השיתוף של האתר (ראו SHARE_IMAGE ב-vite.config.ts).
    */
   image?: string;
+  /**
+   * לעמוד שאינו חלק מאפליקציית React ויש לו מסמך HTML משלו (כרטיס הביקור): הקובץ, יחסית ל-client/.
+   * הבנייה מכניסה לו את תגיות ה-head במקום הסמן <!-- page-meta -->, והשרת מגיש אותו כמו שהוא.
+   * בלי השדה העמוד מוגש כ-index.html של האפליקציה, עם ה-head שלו.
+   */
+  document?: string;
 }
 
 /** כותרת של עמוד פנימי: קודם העמוד, ואחריו השם. כך הכותרת נשארת מזוהה גם כשהלשונית צרה וחותכת את הסוף */
@@ -48,7 +55,10 @@ const HOME: PageMeta = {
   inSitemap: true,
 };
 
-/** כל העמודים באתר, לפי הנתיבים שמוגדרים ב-App.tsx. דף הבית ראשון */
+/**
+ * כל העמודים באתר: העמודים של האפליקציה, לפי הנתיבים שמוגדרים ב-App.tsx, וכרטיס הביקור, שאינו באפליקציה
+ * ויש לו מסמך משלו (document). דף הבית ראשון
+ */
 export const pages: PageMeta[] = [
   HOME,
   ...projects.flatMap((project): PageMeta[] => {
@@ -95,6 +105,15 @@ export const pages: PageMeta[] = [
       inSitemap: true,
     })
   ),
+  {
+    path: card.path,
+    title: card.title,
+    description: card.description,
+    type: "website",
+    inSitemap: true,
+    image: card.image,
+    document: card.document,
+  },
 ];
 
 const pagesByPath = new Map(pages.map(page => [page.path, page]));

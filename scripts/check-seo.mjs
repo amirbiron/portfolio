@@ -6,6 +6,7 @@
 // תופסת גם מצב שבו קובץ לא מוגש, והשרת מחזיר במקומו את דף הבית (הנתיב שמגיש את index.html לכל כתובת).
 // מקור לכלל: amir-bug-patterns, claude-md-snippets/testing.md, כלל 1 (לבדוק דרך הממשק של הצרכן).
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { build } from "esbuild";
 import { imageSize } from "image-size";
 
@@ -38,7 +39,12 @@ async function loadModule(file) {
 const { projects } = await loadModule("client/src/lib/projects.ts");
 const { testimonials } = await loadModule("client/src/lib/testimonials.ts");
 const { blogPosts, blogSlugs } = await loadModule("client/src/lib/blog.ts");
+const { card } = await loadModule("client/src/lib/card.ts");
 const { getPageMeta } = await loadModule("client/src/lib/page-meta.ts");
+
+// הכתובת של כרטיס הביקור, כתובה כאן כמחרוזת קבועה ולא נלקחת מ-card.ts: היא מודפסת בקודי QR ונשלחת בקישורים,
+// ולכן היא חוזה מול מי שכבר מחזיק אותה. שינוי שלה ב-card.ts צריך להכשיל את הבדיקה, ולא לעבור איתה בשקט
+const CARD_PATH = "/card";
 
 // הנתיבים נבנים כאן מהנתונים עצמם, לפי הנתיבים שמוגדרים ב-client/src/App.tsx, ולא מ-page-meta.ts:
 // כך הבדיקה תופסת גם עמוד ש-page-meta.ts שכח. עמודי ה-Ask AI לא במפה בכוונה, אבל יש להם head משלהם
@@ -47,6 +53,7 @@ const sitemapPaths = [
   ...projects.map(p => `/project/${encodeURIComponent(p.slug)}`),
   ...testimonials.map(t => `/testimonial/${encodeURIComponent(t.slug)}`),
   ...blogSlugs.map(slug => `/blog/${encodeURIComponent(slug)}`),
+  CARD_PATH,
 ];
 const askAiPaths = projects
   .filter(p => p.askAi)
@@ -126,7 +133,9 @@ function parseHead(html) {
 /** בודק שעמוד מוגש עם ה-head שלו. מחזיר את הכותרת, לבדיקה שכל הכותרות שונות */
 async function checkPageHead(pagePath) {
   const url = siteUrl + pagePath;
-  const res = await fetch(base + pagePath);
+  // בלי לעקוב אחרי הפניות: עמוד צריך לענות 200 בעצמו. הפניה נרשמת ככשל עם הסטטוס שלה, ולולאת הפניות
+  // (למשל תיקייה בשם של עמוד ב-client/public, ראו card.ts) לא מפילה את כל הבדיקה ב-"fetch failed"
+  const res = await fetch(base + pagePath, { redirect: "manual" });
   const html = await res.text();
   if (res.status !== 200)
     failures.push(`${pagePath} החזיר סטטוס ${res.status}`);
@@ -189,13 +198,15 @@ async function checkPageHead(pagePath) {
     property("og:type"),
     pagePath.startsWith("/blog/") ? "article" : "website"
   );
-  // תמונת השיתוף: בעמוד פרויקט ובעמוד ה-Ask AI שלו, תמונת הכרטיס של הפרויקט; בכל השאר og-preview.png
-  const projectImage = projectOfPath(pagePath)?.image;
-  const wantedImage = !projectImage
+  // תמונת השיתוף: בעמוד פרויקט ובעמוד ה-Ask AI שלו, תמונת הכרטיס של הפרויקט; בכרטיס הביקור, התמונה שב-card.ts;
+  // בכל השאר og-preview.png
+  const pageImage =
+    pagePath === CARD_PATH ? card.image : projectOfPath(pagePath)?.image;
+  const wantedImage = !pageImage
     ? `${siteUrl}/og-preview.png`
-    : /^https?:\/\//i.test(projectImage)
-      ? projectImage
-      : siteUrl + projectImage;
+    : /^https?:\/\//i.test(pageImage)
+      ? pageImage
+      : siteUrl + pageImage;
   const ogImage = property("og:image");
   expectEqual("og:image", ogImage, wantedImage);
   expectEqual("twitter:image", named("twitter:image"), wantedImage);
@@ -261,6 +272,69 @@ async function checkPageHead(pagePath) {
       );
   }
   return typeof title === "string" ? title : undefined;
+}
+
+/**
+ * כרטיס הביקור מוגש כמסמך משלו ולא כאפליקציה: ה-HTML שמגיע בכתובת שלו הוא הקובץ client/card.html, עם ה-head
+ * במקום הסמן. ה-head עצמו נבדק ב-checkPageHead, כמו בכל עמוד, אבל הוא לבד לא מספיק: אם השרת היה מגיש בכתובת
+ * הזו את האפליקציה עם ה-head של הכרטיס, ה-head היה עובר, והמבקר היה רואה עמוד "לא נמצא".
+ * ובנוסף, תגית האנליטיקס בכרטיס היא העתק של זו שב-index.html (שני מסמכים נפרדים), ולכן היא חייבת להיות זהה לה,
+ * והלוגו שבכרטיס חייב להיות אותו קובץ כמו תמונת השיתוף (card.image), כדי שהחלפה של הקובץ תחליף את שניהם.
+ */
+async function checkCardDocument() {
+  if (card.path !== CARD_PATH)
+    failures.push(
+      `הכתובת של כרטיס הביקור ב-card.ts היא ${JSON.stringify(card.path)} ולא ${CARD_PATH}, שכבר מודפסת בקודי QR ונשלחת בקישורים`
+    );
+
+  const template = readFileSync(`client/${card.document}`, "utf-8");
+  const [before, after, ...extra] = template.split("<!-- page-meta -->");
+  const html = await (
+    await fetch(base + CARD_PATH, { redirect: "manual" })
+  ).text();
+  if (extra.length > 0 || after === undefined)
+    failures.push(
+      `ב-client/${card.document} הסמן <!-- page-meta --> לא מופיע בדיוק פעם אחת`
+    );
+  else if (!html.startsWith(before) || !html.endsWith(after))
+    failures.push(
+      `${CARD_PATH} לא מוגש כמו client/${card.document} (עם ה-head במקום הסמן): כנראה השרת הגיש במקומו את האפליקציה`
+    );
+
+  const imageSources = [...html.matchAll(/<img\b[^>]*\bsrc="([^"]*)"/gi)].map(
+    m => m[1]
+  );
+  if (!imageSources.includes(card.image))
+    failures.push(
+      `ב-${CARD_PATH} אין <img> עם src="${card.image}", תמונת השיתוף שב-card.ts (נמצאו: ${JSON.stringify(imageSources.map(s => s.slice(0, 40)))})`
+    );
+
+  // המאפיינים של כל תגית script של Umami בעמוד, ממוינים, כך ששבירת שורות וסדר המאפיינים לא משנים את ההשוואה
+  const umamiTags = async pagePath => {
+    const page = await (await fetch(base + pagePath)).text();
+    return [...page.matchAll(/<script\b([^>]*)>/gi)]
+      .map(m =>
+        [...m[1].matchAll(/([\w:-]+)(?:="([^"]*)")?/g)]
+          .map(a => `${a[1]}=${JSON.stringify(a[2] ?? "")}`)
+          .sort()
+          .join(" ")
+      )
+      .filter(attrs =>
+        attrs.includes('src="https://cloud.umami.is/script.js"')
+      );
+  };
+  const [homeTags, cardTags] = await Promise.all([
+    umamiTags("/"),
+    umamiTags(CARD_PATH),
+  ]);
+  if (homeTags.length !== 1 || cardTags.length !== 1)
+    failures.push(
+      `תגית האנליטיקס של Umami מופיעה ${homeTags.length} פעמים ב-/ ו-${cardTags.length} פעמים ב-${CARD_PATH}, במקום פעם אחת בכל אחד`
+    );
+  else if (cardTags[0] !== homeTags[0])
+    failures.push(
+      `תגית האנליטיקס ב-${CARD_PATH} שונה מזו של דף הבית: ${cardTags[0]} במקום ${homeTags[0]}`
+    );
 }
 
 // הפרויקט שהעמוד שייך לו (עמוד הפרויקט או עמוד ה-Ask AI שלו), לפי הנתיבים שמוגדרים ב-App.tsx
@@ -371,6 +445,8 @@ try {
       );
     else titleOwners.set(title, pagePath);
   }
+
+  await checkCardDocument();
 } catch (err) {
   failures.push(err.message);
 } finally {
