@@ -1,5 +1,5 @@
 # בדיקות על כל PR ועל כל push ל-main: בדיקת טיפוסים וסימני כיוון, בנייה, ובדיקת SEO: שמפת האתר
-# ו-robots.txt נוצרו ומוגשים מהשרת, ושכל עמוד מוגש עם ה-head שלו. הבנייה עצמה לא נכשלת כשחסרה כתובת
+# ו-robots.txt נוצרו ומוגשים מהשרת, ושכל עמוד מוגש עם ה-head שלו, ושכתובת שלא קיימת מקבלת 404. הבנייה עצמה לא נכשלת כשחסרה כתובת
 # האתר (ראה vitePluginSeo ב-vite.config.ts), ולכן scripts/check-seo.mjs הוא מה שמכשיל כאן.
 name: CI
 
@@ -45,3 +45,8 @@ jobs:
       # עם ערכים משלה ל-VITE_SITE_URL, כי היא בודקת גם מה קורה כשהוא חסר או מצביע על הכתובת הישנה
       - name: Check the redirect from the legacy onrender.com host
         run: node scripts/check-legacy-redirect.mjs
+
+      # כתובת שאינה עמוד ואינה קובץ מקבלת 404 עם האפליקציה, ולא את דף הבית עם 200 (server/index.ts). הבדיקה מריצה
+      # את השרת גם בלי page-html.json, כי אז השרת לא יודע אילו עמודים קיימים, וכל כתובת חייבת להמשיך לקבל 200
+      - name: Check that unknown addresses get 404
+        run: node scripts/check-not-found.mjs
