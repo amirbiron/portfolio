@@ -1,6 +1,6 @@
 /**
- * כרטיס הביקור הדיגיטלי. הוא עמוד HTML עצמאי (client/card.html) ולא עמוד של אפליקציית React: קובץ אחד של כ-45KB
- * שנפתח מהר בטלפון, מקוד QR או מקישור בווטסאפ, בלי לטעון את ה-JavaScript של האתר.
+ * כרטיס הביקור הדיגיטלי. הוא עמוד HTML עצמאי (client/card.html) ולא עמוד של אפליקציית React: HTML של כ-10KB
+ * ולוגו של כ-100KB, שנפתחים מהר בטלפון, מקוד QR או מקישור בווטסאפ, בלי לטעון את ה-JavaScript של האתר.
  * מכאן נבנים ה-head שלו (page-meta.ts), ומכאן scripts/check-seo.mjs לוקח את התמונה ואת הקובץ שהוא בודק.
  */
 export const card = {
@@ -19,6 +19,10 @@ export const card = {
   /** הכותרת של הכרטיס כמו שהיא בקובץ המקורי, בלי שם האתר אחריה: זה שם העסק */
   title: "אוטומציה בקלות",
   description: "פיתוח אוטומציה בהתאמה אישית לעסק שלך",
-  /** תמונת השיתוף (og:image): הלוגו של הכרטיס, מתוך client/public */
-  image: "/card-logo.png",
+  /**
+   * הלוגו, מתוך client/public: גם תמונת השיתוף (og:image) וגם הלוגו שבתוך הכרטיס, כך שהחלפה של הקובץ מחליפה
+   * את שניהם. WebP, כי ווטסאפ מציג אותו בתצוגה המקדימה (נבדק בשיתוף של עמוד פרויקט), ועד 600KB, לפי
+   * https://developers.facebook.com/documentation/business-messaging/whatsapp/link-previews/
+   */
+  image: "/card-logo.webp",
 };

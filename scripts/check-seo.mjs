@@ -278,7 +278,8 @@ async function checkPageHead(pagePath) {
  * כרטיס הביקור מוגש כמסמך משלו ולא כאפליקציה: ה-HTML שמגיע בכתובת שלו הוא הקובץ client/card.html, עם ה-head
  * במקום הסמן. ה-head עצמו נבדק ב-checkPageHead, כמו בכל עמוד, אבל הוא לבד לא מספיק: אם השרת היה מגיש בכתובת
  * הזו את האפליקציה עם ה-head של הכרטיס, ה-head היה עובר, והמבקר היה רואה עמוד "לא נמצא".
- * ובנוסף, תגית האנליטיקס בכרטיס היא העתק של זו שב-index.html (שני מסמכים נפרדים), ולכן היא חייבת להיות זהה לה.
+ * ובנוסף, תגית האנליטיקס בכרטיס היא העתק של זו שב-index.html (שני מסמכים נפרדים), ולכן היא חייבת להיות זהה לה,
+ * והלוגו שבכרטיס חייב להיות אותו קובץ כמו תמונת השיתוף (card.image), כדי שהחלפה של הקובץ תחליף את שניהם.
  */
 async function checkCardDocument() {
   if (card.path !== CARD_PATH)
@@ -298,6 +299,14 @@ async function checkCardDocument() {
   else if (!html.startsWith(before) || !html.endsWith(after))
     failures.push(
       `${CARD_PATH} לא מוגש כמו client/${card.document} (עם ה-head במקום הסמן): כנראה השרת הגיש במקומו את האפליקציה`
+    );
+
+  const imageSources = [...html.matchAll(/<img\b[^>]*\bsrc="([^"]*)"/gi)].map(
+    m => m[1]
+  );
+  if (!imageSources.includes(card.image))
+    failures.push(
+      `ב-${CARD_PATH} אין <img> עם src="${card.image}", תמונת השיתוף שב-card.ts (נמצאו: ${JSON.stringify(imageSources.map(s => s.slice(0, 40)))})`
     );
 
   // המאפיינים של כל תגית script של Umami בעמוד, ממוינים, כך ששבירת שורות וסדר המאפיינים לא משנים את ההשוואה
