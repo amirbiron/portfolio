@@ -39,8 +39,9 @@ function createRateLimiter(maxRequests: number, windowMs: number) {
 }
 
 /**
- * טוען את הקובץ שהבנייה כתבה ב-vite.config.ts (ראו vitePluginSeo) ומחזיר פונקציה שמרכיבה לעמוד את ה-HTML שלו,
- * עם head משלו (כותרת, תיאור, og:url, canonical), או undefined לנתיב שאין לו head משלו.
+ * טוען את הקובץ שהבנייה כתבה ב-vite.config.ts (ראו vitePluginSeo) ומחזיר פונקציה שמחזירה לעמוד את ה-HTML שלו,
+ * עם head משלו (כותרת, תיאור, og:url, canonical), או undefined לנתיב שאין לו head משלו. עמוד באפליקציה מורכב
+ * מ-index.html עם ה-head שלו; עמוד שיש לו מסמך משלו (כרטיס הביקור) מוחזר כמו שהבנייה כתבה אותו.
  * כשהקובץ חסר או פגום, האתר ממשיך לעבוד כמו לפני שהקובץ הזה נוסף: כל עמוד מקבל את index.html,
  * עם ה-head של דף הבית. לכן זו אזהרה בלוג ולא נפילה של השרת.
  */
@@ -55,13 +56,16 @@ function loadPageHtml(file: string): (pagePath: string) => string | undefined {
   }
   // בדיקת המבנה המלא: ערך שאינו מחרוזת היה מגיע ל-res.send, שעל אובייקט שולח JSON במקום עמוד
   if (!isPageHtmlFile(parsed)) {
-    console.warn(`Warning: ${file} does not have the expected { before, after, heads } shape. ${fallback}`);
+    console.warn(`Warning: ${file} does not have the expected { before, after, heads, documents } shape. ${fallback}`);
     return () => undefined;
   }
   const { before, after } = parsed;
   // Map ולא חיפוש באובייקט: נתיב כמו "/constructor" לא ימצא בטעות משהו מ-Object.prototype
   const heads = new Map(Object.entries(parsed.heads));
+  const documents = new Map(Object.entries(parsed.documents));
   return (pagePath) => {
+    const pageDocument = documents.get(pagePath);
+    if (pageDocument !== undefined) return pageDocument;
     const head = heads.get(pagePath);
     return head === undefined ? undefined : before + head + after;
   };
@@ -69,14 +73,17 @@ function loadPageHtml(file: string): (pagePath: string) => string | undefined {
 
 function isPageHtmlFile(value: unknown): value is PageHtmlFile {
   if (typeof value !== "object" || value === null) return false;
-  const { before, after, heads } = value as Record<string, unknown>;
+  const { before, after, heads, documents } = value as Record<string, unknown>;
+  return typeof before === "string" && typeof after === "string" && isStringRecord(heads) && isStringRecord(documents);
+}
+
+/** אובייקט (לא מערך) שכל הערכים בו מחרוזות */
+function isStringRecord(value: unknown): value is Record<string, string> {
   return (
-    typeof before === "string" &&
-    typeof after === "string" &&
-    typeof heads === "object" &&
-    heads !== null &&
-    !Array.isArray(heads) &&
-    Object.values(heads).every((head) => typeof head === "string")
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every((item) => typeof item === "string")
   );
 }
 
@@ -293,7 +300,7 @@ async function startServer() {
     }
   });
 
-  // עמוד שיש לו HTML משלו (פרויקט, המלצה, פוסט, Ask AI) מוגש עם ה-head שלו, כדי שקישור ששותף
+  // עמוד שיש לו HTML משלו (פרויקט, המלצה, פוסט, Ask AI, כרטיס הביקור) מוגש עם ה-head שלו, כדי שקישור ששותף
   // יציג את הכותרת והתיאור של העמוד ולא של דף הבית. דף הבית עצמו מוגש מ-express.static למעלה.
   // התיקייה שלידה, ולא בתוכה: ראו PAGE_HTML_FILE ב-shared/const.ts
   const renderPage = loadPageHtml(path.resolve(staticPath, "..", PAGE_HTML_FILE));

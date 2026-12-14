@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<!-- כרטיס הביקור בכתובת /card: עמוד עצמאי, לא חלק מאפליקציית React. הכותרת, התיאור, תגיות השיתוף והקישור הקנוני
+     נכנסים במקום הסמן בבנייה, מתוך client/src/lib/card.ts (ראו vitePluginSeo ב-vite.config.ts) -->
+<!-- page-meta -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800;900&family=Gveret+Levin&display=swap" rel="stylesheet">
+<!-- אנליטיקס: אותה תגית בדיוק כמו ב-client/index.html (שם ההסבר). scripts/check-seo.mjs בודק ששתיהן זהות -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="a987c624-1986-4c24-8699-fa6a1515ceb9" data-domains="amirbiron.com"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3f7fc;--dot:#c9d9ec;--card:#fff;--ink:#14264a;--blue:#2f66a8;--muted:#6a7a94;--amber:#b8701f;--line:#d3e1f2;--soft:#e6f0fb;--shadow:rgba(47,102,168,.32);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d172b;--dot:#1c2c49;--card:#15233d;--ink:#eef3fb;--blue:#8fb8f0;--muted:#9fb0cb;--amber:#f0b878;--line:#2a3d5e;--soft:#1b2d4b;--shadow:rgba(0,0,0,.5);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d172b;--dot:#1c2c49;--card:#15233d;--ink:#eef3fb;--blue:#8fb8f0;--muted:#9fb0cb;--amber:#f0b878;--line:#2a3d5e;--soft:#1b2d4b;--shadow:rgba(0,0,0,.5);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.6px,transparent 1.9px);background-size:24px 24px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;color:var(--ink);font:400 16px/1.5 Heebo,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:660px;margin:0 auto;padding:34px 18px 52px;text-align:center}
+main>*{animation:up .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms)}
+.logo{position:relative;z-index:1;width:clamp(150px,28vw,190px);height:clamp(150px,28vw,190px);margin:0 auto -70px;border-radius:50%;background:#fff;padding:5px;box-shadow:0 16px 34px -12px var(--shadow)}
+.logo img{display:block;width:100%;height:100%;border-radius:50%}
+.card{background:var(--card);border-radius:36px;padding:clamp(78px,16vw,100px) clamp(22px,6vw,44px) clamp(26px,5vw,38px);box-shadow:0 18px 40px -20px var(--shadow),14px 16px 30px -18px rgba(240,160,70,.6)}
+.eyebrow{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 12px;color:var(--amber);font-weight:600;font-size:15px}
+.eyebrow::before,.eyebrow::after{content:"";width:34px;height:2px;background:currentColor;opacity:.8}
+h1{margin:0;font:900 clamp(26px,7.2vw,52px)/1.18 Heebo,sans-serif;letter-spacing:-.01em}
+h1 b{color:var(--blue)}
+.lead{margin:16px auto 0;max-width:30em;color:var(--muted);font-size:clamp(17px,2.6vw,20px);line-height:1.5}
+.bubbles{display:flex;flex-wrap:wrap;justify-content:center;gap:22px 16px;margin:30px 0 10px}
+.bub{position:relative;padding:10px 20px;border:2.5px solid var(--ink);border-radius:6px 9px 5px 8px;background:var(--soft);box-shadow:3px 3px 0 var(--line);font:400 clamp(23px,4vw,28px)/1.1 "Gveret Levin",Heebo,cursive;transform:rotate(-2deg)}
+.bub+.bub{transform:rotate(2deg)}
+.bub::after{content:"";position:absolute;bottom:-9px;left:24px;width:13px;height:13px;background:var(--soft);border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg) skew(8deg,8deg)}
+.bub+.bub::after{left:auto;right:24px}
+.cta{display:flex;align-items:center;justify-content:center;gap:12px;margin:38px 0 16px;padding:20px;border-radius:999px;background:#eaa24f;color:#1b1206;font:800 clamp(21px,3.4vw,25px) Heebo,sans-serif;text-decoration:none;box-shadow:0 14px 30px -12px #eaa24f;transition:transform .15s}
+.cta:active,.tile:active{transform:scale(.97)}
+.cta svg{width:26px;height:26px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:16px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink);font:inherit;text-align:start;text-decoration:none;cursor:pointer;box-shadow:0 10px 24px -16px var(--shadow);transition:transform .15s}
+.ic{display:grid;place-items:center;width:40px;height:40px;margin-bottom:8px;border-radius:50%;background:var(--soft);color:var(--blue)}
+.ic svg{width:21px;height:21px}
+.tile span{font-weight:600;font-size:16px}
+.tile small{max-width:100%;color:var(--muted);font-size:12.5px;direction:ltr;unicode-bidi:isolate;overflow:hidden;text-overflow:ellipsis}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@media (min-width:600px){.grid{gap:16px}.tile{padding:22px}.tile span{font-size:18px}.tile small{font-size:14px}.ic{width:46px;height:46px}.ic svg{width:23px;height:23px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <!-- הלוגו הוא אותו קובץ כמו תמונת השיתוף (image ב-client/src/lib/card.ts). scripts/check-seo.mjs בודק ששניהם אותו קובץ -->
+  <div class="logo" style="--i:0"><img src="/card-logo.webp" alt="אוטומציה בקלות – ייעול עסקי חכם"></div>
+  <section class="card" style="--i:1">
+    <p class="eyebrow">ייעול עסקי חכם</p>
+    <h1>אתם מבקשים<br><b>אנחנו בונים</b></h1>
+    <p class="lead">פתרונות שורש וייעוץ מותאם אישית לצרכי העסק שלך</p>
+  </section>
+  <div class="bubbles" style="--i:2"><span class="bub">פיתוח בקוד מלא</span><span class="bub">מחירים נוחים</span></div>
+  <a class="cta" id="wa" style="--i:3" href="https://wa.me/972543978620" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>בונים את זה ביחד</a>
+  <div class="grid" style="--i:4">
+    <a class="tile" href="tel:+972543978620"><i class="ic"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></i><span>התקשרו</span><small>054-397-8620</small></a>
+    <a class="tile" href="mailto:amirbiron@gmail.com"><i class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></i><span>מייל</span><small>amirbiron@gmail.com</small></a>
+    <a class="tile" href="https://amirbiron.com" target="_blank" rel="noopener"><i class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></i><span>פורטפוליו</span><small>amirbiron.com</small></a>
+    <button class="tile" id="vc" type="button"><i class="ic"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg></i><span>שמירת איש קשר</span><small>vCard</small></button>
+  </div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+$('wa').href='https://wa.me/972543978620?text='+encodeURIComponent('שלום! ראיתי את הכרטיס שלכם ואשמח לספר על העסק שלי');
+const VC=['BEGIN:VCARD','VERSION:3.0','FN:אוטומציה בקלות','N:אוטומציה בקלות;;;;','ORG:אוטומציה בקלות','TITLE:ייעול עסקי חכם','TEL;TYPE=CELL:+972543978620','EMAIL:amirbiron@gmail.com','URL:https://amirbiron.com','X-ABShowAs:COMPANY','END:VCARD'].join('\r\n');
+$('vc').addEventListener('click',()=>{
+  const blob=new Blob([VC],{type:'text/vcard;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='automatzia-bekalut.vcf';
+  document.body.appendChild(a);a.click();a.remove();
+});
+</script>
+</body>
+</html>

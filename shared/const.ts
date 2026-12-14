@@ -7,7 +7,10 @@ export const ONE_YEAR_MS = 1000 * 60 * 60 * 24 * 365;
  */
 export const PAGE_HTML_FILE = "page-html.json";
 
-/** התוכן של PAGE_HTML_FILE. ה-HTML של עמוד הוא before + heads[path] + after */
+/**
+ * התוכן של PAGE_HTML_FILE. ה-HTML של עמוד באפליקציה הוא before + heads[path] + after, ושל עמוד שיש לו
+ * מסמך משלו (PageMeta.document ב-client/src/lib/page-meta.ts) הוא documents[path]
+ */
 export interface PageHtmlFile {
   /** index.html הבנוי, עד תגיות ה-head של העמוד */
   before: string;
@@ -15,4 +18,6 @@ export interface PageHtmlFile {
   after: string;
   /** תגיות ה-head לפי נתיב העמוד, כמו "/blog/<slug>". דף הבית לא כאן: הוא מוגש מ-index.html עצמו */
   heads: Record<string, string>;
+  /** ה-HTML המלא, עם תגיות ה-head, של עמוד שאינו באפליקציה ויש לו מסמך משלו, לפי הנתיב שלו, כמו "/card" */
+  documents: Record<string, string>;
 }
