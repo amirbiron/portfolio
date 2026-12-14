@@ -42,22 +42,23 @@ function createRateLimiter(maxRequests: number, windowMs: number) {
  * טוען את הקובץ שהבנייה כתבה ב-vite.config.ts (ראו vitePluginSeo) ומחזיר פונקציה שמחזירה לעמוד את ה-HTML שלו,
  * עם head משלו (כותרת, תיאור, og:url, canonical), או undefined לנתיב שאין לו head משלו. עמוד באפליקציה מורכב
  * מ-index.html עם ה-head שלו; עמוד שיש לו מסמך משלו (כרטיס הביקור) מוחזר כמו שהבנייה כתבה אותו.
- * כשהקובץ חסר או פגום, האתר ממשיך לעבוד כמו לפני שהקובץ הזה נוסף: כל עמוד מקבל את index.html,
- * עם ה-head של דף הבית. לכן זו אזהרה בלוג ולא נפילה של השרת.
+ * כשהקובץ חסר או פגום מוחזר null, והאתר ממשיך לעבוד כמו לפני שהקובץ הזה נוסף: כל עמוד מקבל את index.html,
+ * עם ה-head של דף הבית ועם 200, כי בלי הקובץ השרת לא יודע אילו עמודים קיימים (ראו app.get("*") למטה).
+ * לכן זו אזהרה בלוג ולא נפילה של השרת.
  */
-function loadPageHtml(file: string): (pagePath: string) => string | undefined {
-  const fallback = "Every page will be served with the home page's title and og tags.";
+function loadPageHtml(file: string): ((pagePath: string) => string | undefined) | null {
+  const fallback = "Every page will be served with the home page's title and og tags, and with 200 even if it does not exist.";
   let parsed: unknown;
   try {
     parsed = JSON.parse(fs.readFileSync(file, "utf-8"));
   } catch (err) {
     console.warn(`Warning: could not load ${file} (${err instanceof Error ? err.message : String(err)}). ${fallback}`);
-    return () => undefined;
+    return null;
   }
   // בדיקת המבנה המלא: ערך שאינו מחרוזת היה מגיע ל-res.send, שעל אובייקט שולח JSON במקום עמוד
   if (!isPageHtmlFile(parsed)) {
     console.warn(`Warning: ${file} does not have the expected { before, after, heads, documents } shape. ${fallback}`);
-    return () => undefined;
+    return null;
   }
   const { before, after } = parsed;
   // Map ולא חיפוש באובייקט: נתיב כמו "/constructor" לא ימצא בטעות משהו מ-Object.prototype
@@ -305,8 +306,17 @@ async function startServer() {
   // התיקייה שלידה, ולא בתוכה: ראו PAGE_HTML_FILE ב-shared/const.ts
   const renderPage = loadPageHtml(path.resolve(staticPath, "..", PAGE_HTML_FILE));
 
-  // Handle client-side routing - serve index.html for all routes
+  // כל כתובת שלא נענתה למעלה: עמוד מוכר מקבל את ה-HTML שלו, וכל השאר מקבל את האפליקציה עם 404
   app.get("*", (req, res) => {
+    const indexHtml = path.join(staticPath, "index.html");
+    // בלי רשימת העמודים (PAGE_HTML_FILE חסר או פגום) השרת לא יודע אילו עמודים קיימים, ולכן כל כתובת מקבלת את
+    // האפליקציה עם 200, כמו לפני שנוסף ה-404: 404 על כל העמודים היה מוציא את כולם מגוגל.
+    // scripts/check-not-found.mjs מריץ את השרת גם בלי הקובץ ובודק את זה
+    if (renderPage === null) {
+      res.sendFile(indexHtml);
+      return;
+    }
+
     // אותו עמוד עם לוכסן בסוף (/project/x/): הנתב בדפדפן (wouter, דרך regexparam) מציג אותו כעמוד הפרויקט,
     // אבל req.path שומר את הלוכסן, ולכן הוא לא נמצא במפה והיה מקבל את ה-head של דף הבית.
     // הפניה קבועה לכתובת הקנונית נותנת לכל עמוד כתובת אחת, גם לשרת, גם לדפדפן וגם לסורקים.
@@ -332,7 +342,14 @@ async function startServer() {
       res.send(html);
       return;
     }
-    res.sendFile(path.join(staticPath, "index.html"));
+
+    // כתובת שאינה עמוד מוכר ואינה קובץ (express.static למעלה כבר ענה על כל קובץ שקיים): 404, עם האפליקציה, כדי
+    // שהמבקר יראה את עמוד "לא נמצא" שלה. עד עכשיו הכתובת קיבלה 200, וגוגל ראה בה עמוד קיים שהוא עותק של דף הבית
+    // (soft 404). מקור: https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics
+    // ("use a meaningful status code, like a 404 for a page that could not be found")
+    // acceptRanges: false, כי בקשה עם כותרת Range הייתה הופכת את ה-404 ל-206. ו-304 לא יכול להחליף אותו: send עונה
+    // 304 רק כשהסטטוס 2xx. מקור: SendStream.prototype.send ו-isCachable ב-node_modules/send/index.js (send 0.19.0)
+    res.status(404).sendFile(indexHtml, { acceptRanges: false });
   });
 
   const port = process.env.PORT || 3000;
