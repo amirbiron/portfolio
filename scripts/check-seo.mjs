@@ -372,10 +372,75 @@ function fetchImage(imageUrl) {
   return imageResponses.get(imageUrl);
 }
 
+const SITEMAP_NAMESPACES = {
+  xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9",
+  "xmlns:image": "http://www.google.com/schemas/sitemap-image/1.1",
+};
+
+/**
+ * צילומי המסך במפה: כל צילום מ-projects.ts רשום בתוך ה-<url> של עמוד הפרויקט שלו, באותו סדר ובכתובת מלאה,
+ * ושום עמוד אחר לא מקבל תמונות. הרשימה הצפויה נבנית כאן מ-projects.ts ולא מ-page-meta.ts, כמו הנתיבים
+ * (sitemapPaths), כך שגם טעות שם נתפסת. וכל צילום מוגש משרת הייצור עם 200 וכתמונה: שם קובץ שהשתנה בתיקייה
+ * ולא בנתונים (או להפך) נופל כאן, כי השרת מחזיר במקומו את index.html עם 404.
+ */
+async function checkSitemapImages(sitemapBody) {
+  const expectedImages = new Map(
+    projects.map(p => [
+      `${siteUrl}/project/${encodeURIComponent(p.slug)}`,
+      p.screenshots.map(shot => siteUrl + shot.src),
+    ])
+  );
+  let imageCount = 0;
+  for (const [, block] of sitemapBody.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+    const loc = decodeXml(block.match(/<loc>([^<]*)<\/loc>/)?.[1] ?? "");
+    const images = [
+      ...block.matchAll(/<image:loc>([^<]*)<\/image:loc>/g),
+    ].map(m => decodeXml(m[1]));
+    const wrappers = (block.match(/<image:image>/g) ?? []).length;
+    if (wrappers !== images.length)
+      failures.push(
+        `במפה, ב-${loc}: ${wrappers} תגיות <image:image> אבל ${images.length} תגיות <image:loc>`
+      );
+    const wanted = expectedImages.get(loc) ?? [];
+    if (JSON.stringify(images) !== JSON.stringify(wanted))
+      failures.push(
+        `במפה, ב-${loc}: התמונות הן ${JSON.stringify(images)} ולא ${JSON.stringify(wanted)}`
+      );
+    imageCount += images.length;
+  }
+  const totalScreenshots = projects.reduce(
+    (sum, p) => sum + p.screenshots.length,
+    0
+  );
+  if (imageCount !== totalScreenshots)
+    failures.push(
+      `במפה ${imageCount} תמונות, וב-projects.ts ${totalScreenshots} צילומי מסך`
+    );
+
+  for (const p of projects)
+    for (const shot of p.screenshots) {
+      const served = await fetchImage(base + shot.src);
+      if (served.status !== 200)
+        failures.push(
+          `צילום המסך ${shot.src} (${p.slug}) החזיר סטטוס ${served.status}`
+        );
+      if (!served.contentType?.startsWith("image/"))
+        failures.push(
+          `צילום המסך ${shot.src} (${p.slug}) מוגש כ-"${served.contentType}" ולא כתמונה`
+        );
+      else if (!served.size)
+        failures.push(
+          `צילום המסך ${shot.src} (${p.slug}) מוגש כתמונה, אבל הבייטים אינם תמונה מוכרת`
+        );
+    }
+  sitemapImageCount = imageCount;
+}
+
 const MISSING = Symbol("missing");
 
 const failures = [];
 let urlCount = 0;
+let sitemapImageCount = 0;
 let pageCount = 0;
 try {
   await waitForServer();
@@ -392,12 +457,23 @@ try {
   } else {
     if (!sitemapBody.startsWith('<?xml version="1.0" encoding="UTF-8"?>'))
       failures.push("למפה חסרה הצהרת ה-XML בתחילתה");
-    if (
-      !sitemapBody.includes(
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-      )
-    ) {
-      failures.push("למפה חסר <urlset> עם ה-namespace של sitemaps.org");
+    // תגית <urlset> אחת, עם שני ה-namespaces בדיוק: של sitemaps.org לעמודים, ושל גוגל לתמונות (<image:image>).
+    // בלי השני, התגיות image:* במפה לא מוגדרות. מקור: https://developers.google.com/search/docs/crawling-indexing/sitemaps/image-sitemaps
+    const urlsetTags = [...sitemapBody.matchAll(/<urlset\b([^>]*)>/g)];
+    if (urlsetTags.length !== 1) {
+      failures.push(`במפה ${urlsetTags.length} תגיות <urlset> במקום אחת`);
+    } else {
+      const namespaces = Object.fromEntries(
+        [...urlsetTags[0][1].matchAll(/([\w:-]+)="([^"]*)"/g)].map(m => [
+          m[1],
+          m[2],
+        ])
+      );
+      for (const [attr, uri] of Object.entries(SITEMAP_NAMESPACES))
+        if (namespaces[attr] !== uri)
+          failures.push(
+            `ב-<urlset> של המפה ${attr} הוא ${JSON.stringify(namespaces[attr])} ולא "${uri}"`
+          );
     }
     const locs = [...sitemapBody.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m =>
       decodeXml(m[1])
@@ -413,6 +489,8 @@ try {
     for (const url of found)
       if (!expected.has(url)) failures.push(`כתובת לא צפויה במפה: ${url}`);
     if (found.size !== locs.length) failures.push("יש במפה כתובות כפולות");
+
+    await checkSitemapImages(sitemapBody);
   }
 
   const robots = await fetch(`${base}/robots.txt`);
@@ -459,6 +537,7 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(
-  `בדיקת ה-SEO עברה: sitemap.xml ו-robots.txt תקינים (${urlCount} כתובות, כולן מ-${siteUrl}), ` +
+  `בדיקת ה-SEO עברה: sitemap.xml ו-robots.txt תקינים (${urlCount} כתובות, כולן מ-${siteUrl}, ` +
+    `ו-${sitemapImageCount} צילומי מסך, כל אחד תחת עמוד הפרויקט שלו ומוגש כתמונה), ` +
     `ו-${pageCount} עמודים מוגשים כל אחד עם ה-head שלו.`
 );

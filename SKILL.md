@@ -284,9 +284,12 @@ interface ProjectData {
   description: string;       // short, for card
   subtitle: string;           // for detail page
   fullDescription: string;    // for detail page
-  tech: string[];
+  tech: string[];             // full list, for detail page; no version numbers ("Next.js", not "Next.js 15")
+  cardTech: string[];         // required: the main 4-5 technologies, shown on the home page card
   image: string;              // card image URL or placeholder
-  screenshots: string[];      // for detail page gallery
+  screenshots: { src: string; alt: string }[]; // detail page gallery; first one opens on the stage.
+                              // descriptive file names and a Hebrew alt saying what the image shows
+                              // (both go to Google Images: every screenshot is listed in sitemap.xml)
   mermaidDiagram: string;     // Mermaid diagram syntax
   demo: string;               // demo URL
   demoLabel?: string;         // custom label (default: "Demo")
@@ -445,7 +448,11 @@ Each project gets a detailed page with these sections:
 
 1. **Header** — "Back to Portfolio" button (in English) + Demo/Code buttons
 2. **Hero** — Title (neon-glow), subtitle, full description, tech tags
-3. **Screenshots** — `$ ls ./screenshots` heading, grid gallery (2/3/4 columns responsive), lightbox with keyboard navigation (Escape, Arrow keys)
+3. **Screenshots** — `$ ls ./screenshots` heading, then a stage and a strip:
+   - **Stage:** one `terminal-window`, full width, fixed height (560px, 318px below `md`) so the page does not jump between wide and tall images. The image is shown whole and centered on black, never cropped. A `1 / 4` counter sits at the right end of the `terminal-header`
+   - **Strip:** thumbnails 110px high (84px on phones), each at its natural width, with a 9:16 minimum width (tall screenshots are cropped from the top). The selected one has an `accent` border, the rest `border`. Scrolls sideways with no visible scrollbar. Hidden when the project has one screenshot (the counter too)
+   - **Fullscreen:** clicking the stage grows the image itself from its place to fullscreen, and closing shrinks it back (framer-motion `layoutId`, the motion of finesse's `flip-dialog`). Escape closes; the right arrow (key and button) goes to the next image, the left arrow to the previous one, matching the strip, where the next image sits to the right
+   - Stage and thumbnails are `button`s, so the gallery works from the keyboard
 4. **Features & Challenges** — 2-column grid of terminal windows:
    - Left: `features.md` — bulleted list with `▸` markers (primary color)
    - Right: `challenges.md` — bulleted list with `▸` markers (accent color)
