@@ -511,8 +511,13 @@ export default function ProjectPage() {
         </div>
       </section>
 
-      {/* Features & Challenges */}
-      <section className="py-16">
+      {/* Features & Challenges.
+          overflow-x-clip: שני הבלוקים נכנסים בהחלקה מהצדדים (x: 30 ו-x: -30), ועד שגוללים אליהם הם מחכים מוזזים ושקופים.
+          בטלפון הבלוק הימני חרג בזמן הזה 14px מעבר לקצה המסך, והדפדפן ספר אותו, כך שכל העמוד נחשב רחב מהמסך.
+          הסקשן ברוחב המסך, ולכן מה שנחתך בקצה שלו הוא בדיוק מה שממילא מחוץ למסך: בתנועה עצמה לא משתנה כלום.
+          clip ולא hidden: הוא לא הופך את הסקשן למכל גלילה, והציר האנכי נשאר visible (visible ו-clip מתחלפים ל-auto
+          ו-hidden רק כשהציר השני אינו visible ואינו clip). מקור: https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-x */}
+      <section className="py-16 overflow-x-clip">
         <div className="container max-w-5xl">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* Features */}
