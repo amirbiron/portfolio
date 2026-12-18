@@ -384,12 +384,15 @@ export default function ProjectPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
+      {/* בטלפון (מתחת ל-sm) החזרה והכפתורים לא נכנסים בשורה אחת: ב-codekeeper הם הגיעו 152px מעבר למסך של 360px.
+          לכן שתי שורות: החזרה למעלה, והכפתורים מתחתיה ברוחב שווה על כל השורה, כמו Details ו-Demo בכרטיס בדף הבית.
+          מ-sm ומעלה הכל בשורה אחת, כמו קודם */}
       <header className="border-b border-border py-4">
-        <div className="container flex items-center justify-between">
+        <div className="container flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Button
             asChild
             variant="ghost"
-            className="text-primary hover:text-primary/80"
+            className="self-start text-primary hover:text-primary/80 sm:self-auto"
           >
             <Link href="/">
               <ArrowLeft className="mr-2 h-4 w-4" />
@@ -397,12 +400,12 @@ export default function ProjectPage() {
             </Link>
           </Button>
           {hasActions && (
-          <div className="flex gap-3">
+          <div className="flex gap-2 sm:gap-3">
             {project.demo && (
               <ExternalLinkButton
                 href={project.demo}
                 size="sm"
-                className="bg-primary/20 text-primary border border-primary hover:bg-primary hover:text-primary-foreground"
+                className="flex-1 sm:flex-none bg-primary/20 text-primary border border-primary hover:bg-primary hover:text-primary-foreground"
               >
                 <ExternalLink className="mr-2 h-3 w-3" />
                 {project.demoLabel || "Demo"}
@@ -413,7 +416,7 @@ export default function ProjectPage() {
                 href={project.repo}
                 size="sm"
                 variant="outline"
-                className="border-accent text-accent hover:bg-accent/10"
+                className="flex-1 sm:flex-none border-accent text-accent hover:bg-accent/10"
               >
                 {project.repoLabel ? (
                   <ExternalLink className="mr-2 h-3 w-3" />
@@ -427,7 +430,7 @@ export default function ProjectPage() {
                 <ClosedCodeButton
                   size="sm"
                   variant="outline"
-                  className="border-accent text-accent hover:bg-accent/10"
+                  className="flex-1 sm:flex-none border-accent text-accent hover:bg-accent/10"
                 >
                   <Github className="mr-2 h-3 w-3" />
                   Code
@@ -438,7 +441,7 @@ export default function ProjectPage() {
               <Button
                 asChild
                 size="sm"
-                className="bg-accent/20 text-accent border border-accent hover:bg-accent hover:text-accent-foreground"
+                className="flex-1 sm:flex-none bg-accent/20 text-accent border border-accent hover:bg-accent hover:text-accent-foreground"
               >
                 <Link href={`/project/${project.slug}/ask-ai`}>
                   <Bot className="mr-2 h-3 w-3" />
@@ -508,8 +511,13 @@ export default function ProjectPage() {
         </div>
       </section>
 
-      {/* Features & Challenges */}
-      <section className="py-16">
+      {/* Features & Challenges.
+          overflow-x-clip: שני הבלוקים נכנסים בהחלקה מהצדדים (x: 30 ו-x: -30), ועד שגוללים אליהם הם מחכים מוזזים ושקופים.
+          בטלפון הבלוק הימני חרג בזמן הזה 14px מעבר לקצה המסך, והדפדפן ספר אותו, כך שכל העמוד נחשב רחב מהמסך.
+          הסקשן ברוחב המסך, ולכן מה שנחתך בקצה שלו הוא בדיוק מה שממילא מחוץ למסך: בתנועה עצמה לא משתנה כלום.
+          clip ולא hidden: הוא לא הופך את הסקשן למכל גלילה, והציר האנכי נשאר visible (visible ו-clip מתחלפים ל-auto
+          ו-hidden רק כשהציר השני אינו visible ואינו clip). מקור: https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-x */}
+      <section className="py-16 overflow-x-clip">
         <div className="container max-w-5xl">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* Features */}
@@ -625,12 +633,16 @@ export default function ProjectPage() {
                 Back to Portfolio
               </Link>
             </Button>
+            {/* בטלפון (מתחת ל-md), בפרויקט עם Ask AI: כמו בכרטיס בדף הבית, הדמו והקוד בשורה ברוחב שווה, ו-Ask AI ברוחב
+                מלא מתחתם. שלושתם בשורה אחת רחבים מהמסך (ב-codekeeper-mcp ב-64px), והשורה ממורכזת, כך שהכפתור הראשון נחתך
+                גם משמאל, במקום שאי אפשר לגלול אליו. בפרויקט בלי Ask AI שני הכפתורים נכנסים בשורה, והם נשארים כמו שהיו */}
             {hasActions && (
-            <div className="flex gap-3">
+            <div className={project.askAi ? "flex w-full flex-col gap-2 md:w-auto md:flex-row md:gap-3" : "flex gap-3"}>
+              <div className="flex gap-3">
               {project.demo && (
                 <ExternalLinkButton
                   href={project.demo}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 neon-border"
+                  className={`${project.askAi ? "flex-1 md:flex-none " : ""}bg-primary text-primary-foreground hover:bg-primary/90 neon-border`}
                 >
                   <ExternalLink className="mr-2 h-4 w-4" />
                   {project.demoLabel || "Demo"}
@@ -640,7 +652,7 @@ export default function ProjectPage() {
                 <ExternalLinkButton
                   href={project.repo}
                   variant="outline"
-                  className="border-accent text-accent hover:bg-accent/10"
+                  className={`${project.askAi ? "flex-1 md:flex-none " : ""}border-accent text-accent hover:bg-accent/10`}
                 >
                   {project.repoLabel ? (
                     <ExternalLink className="mr-2 h-4 w-4" />
@@ -653,17 +665,18 @@ export default function ProjectPage() {
                 project.clientProject && (
                   <ClosedCodeButton
                     variant="outline"
-                    className="border-accent text-accent hover:bg-accent/10"
+                    className={`${project.askAi ? "flex-1 md:flex-none " : ""}border-accent text-accent hover:bg-accent/10`}
                   >
                     <Github className="mr-2 h-4 w-4" />
                     Code
                   </ClosedCodeButton>
                 )
               )}
+              </div>
               {project.askAi && (
                 <Button
                   asChild
-                  className="bg-accent text-accent-foreground hover:bg-accent/90 neon-border"
+                  className="w-full md:w-auto bg-accent text-accent-foreground hover:bg-accent/90 neon-border"
                 >
                   <Link href={`/project/${project.slug}/ask-ai`}>
                     <Bot className="mr-2 h-4 w-4" />
