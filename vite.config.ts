@@ -209,6 +209,7 @@ const IMAGE_TYPES: Record<string, string> = {
  *    מקור: https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls
  *
  * 2. **sitemap.xml ו-robots.txt** בזמן הבנייה. עמודי ה-Ask AI לא נכנסים למפה (ראו inSitemap ב-page-meta.ts).
+ *    בתוך ה-<url> של עמוד פרויקט רשומים גם צילומי המסך שלו (sitemapImages ב-page-meta.ts), כך שצילום חדש נכנס למפה לבד.
  *    אין <lastmod>, כי גוגל משתמש בו רק כשהוא מדויק באופן עקבי, ואין לנו תאריך עדכון אמין לכל עמוד.
  *    מקור: https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap
  *    הקובץ robots.txt מתיר הכול ומפנה למפה. השורה Sitemap חייבת כתובת מלאה.
@@ -310,15 +311,27 @@ function vitePluginSeo(): Plugin {
         return;
       }
 
+      // התמונות שבעמוד (PageMeta.sitemapImages) נרשמות בתוך ה-<url> שלו, בכתובת מלאה: רק <image:loc>, כי גוגל הסירה
+      // מהתיעוד את תגיות הכותרת והתיאור (image:caption, image:title ועוד), ועד 1,000 תמונות ל-<url>.
+      // ה-namespace הנוסף על <urlset> הוא זה שבדוגמה של גוגל.
+      // מקור: https://developers.google.com/search/docs/crawling-indexing/sitemaps/image-sitemaps
       const urls = pages
         .filter((page) => page.inSitemap)
-        .map((page) => `  <url>\n    <loc>${escapeXml(siteUrl + page.path)}</loc>\n  </url>`)
+        .map((page) => {
+          const images = (page.sitemapImages ?? []).map(
+            (image) => `\n    <image:image>\n      <image:loc>${escapeXml(siteUrl + image)}</image:loc>\n    </image:image>`
+          );
+          return `  <url>\n    <loc>${escapeXml(siteUrl + page.path)}</loc>${images.join("")}\n  </url>`;
+        })
         .join("\n");
 
       this.emitFile({
         type: "asset",
         fileName: "sitemap.xml",
-        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+        source:
+          `<?xml version="1.0" encoding="UTF-8"?>\n` +
+          `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n` +
+          `${urls}\n</urlset>\n`,
       });
       this.emitFile({
         type: "asset",

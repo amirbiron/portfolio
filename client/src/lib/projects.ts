@@ -11,12 +11,26 @@ export interface ProjectData {
   subtitle: string;
   /** תיאור מורחב לעמוד הפרויקט */
   fullDescription: string;
+  /**
+   * כל הטכנולוגיות, לעמוד הפרויקט. בלי מספרי גרסה (Next.js ולא Next.js 15): גרסה בתגית מתיישנת
+   * בלי שמישהו ישים לב. גרסה של תקן, כמו OAuth 2.1, היא חלק מהשם ונשארת.
+   */
   tech: string[];
+  /**
+   * הטכנולוגיות העיקריות בלבד, לכרטיס בדף הבית. הרשימה המלאה (tech) ארוכה מדי לכרטיס, והעין מדלגת עליה.
+   * שדה חובה, כדי שפרויקט חדש לא ייכנס בלי בחירה.
+   */
+  cardTech: string[];
   /** תמונת כרטיס בדף הבית (URL חיצוני, נתיב מקומי מתוך client/public, או ריק) */
   image: string;
   /** מיקום התמונה בכרטיס — ברירת מחדל center */
   imagePosition?: string;
-  screenshots: string[];
+  /**
+   * צילומי המסך לגלריה בעמוד הפרויקט. הראשון הוא זה שמוצג על הבמה כשהעמוד נפתח.
+   * כולם נרשמים גם במפת האתר (vitePluginSeo ב-vite.config.ts), ולכן שם הקובץ ו-alt כתובים בשביל
+   * גוגל תמונות ובשביל מי שגולש עם קורא מסך.
+   */
+  screenshots: Screenshot[];
   mermaidDiagram: string;
   /**
    * קישור הדמו (או דף הנחיתה), שנפתח בלשונית חדשה. פרויקט בלי דמו פשוט בלי השדה,
@@ -40,6 +54,13 @@ export interface ProjectData {
    * (server/agents.ts, לפי אותו slug) — בלי השדה אין כפתורי Ask AI ואין עמוד צ'אט.
    */
   askAi?: AskAiConfig;
+}
+
+export interface Screenshot {
+  /** נתיב מתוך client/public, עם שם קובץ שמתאר את התמונה (לא השם האוטומטי של המכשיר) */
+  src: string;
+  /** מה רואים בתמונה, בעברית. מוצג כ-alt על הבמה, ברצועה ובמסך המלא */
+  alt: string;
 }
 
 export interface AskAiConfig {
@@ -74,12 +95,31 @@ export const projects: ProjectData[] = [
       "Prometheus",
       "Grafana",
     ],
+    cardTech: [
+      "Python",
+      "Flask",
+      "MongoDB",
+      "Telegram Bot API",
+      "GitHub API",
+    ],
     image: "/projects/codekeeper-card.webp",
     screenshots: [
-      "/projects/Screenshot_20260313_202612_Telegram.jpg",
-      "/projects/Screenshot_20260313_202856_Telegram.jpg",
-      "/projects/Screenshot_20260313_203519_Chrome.jpg",
-      "/projects/Screenshot_20260313_203916_Chrome.jpg",
+      {
+        src: "/projects/codekeeper-markdown-sticky-notes.jpg",
+        alt: "מסמך Markdown ב-CodeKeeper עם בלוקי קוד ופתקים דביקים צבעוניים בצדדים",
+      },
+      {
+        src: "/projects/codekeeper-telegram-bot-menu.jpg",
+        alt: "בוט הטלגרם של CodeKeeper: תפריט להוספת קוד חדש ולהצגת הקבצים השמורים",
+      },
+      {
+        src: "/projects/codekeeper-telegram-github-menu.jpg",
+        alt: "תפריט GitHub בבוט של CodeKeeper: בחירת ריפו, העלאת קבצים, גיבוי ושחזור",
+      },
+      {
+        src: "/projects/codekeeper-markdown-table-of-contents.jpg",
+        alt: "מסמך Markdown ב-CodeKeeper עם תוכן עניינים צף וטבלת צבעים",
+      },
     ],
     mermaidDiagram: `flowchart TB
   subgraph Clients["לקוחות"]
@@ -174,14 +214,26 @@ export const projects: ProjectData[] = [
       "Node.js",
       "whatsapp-web.js",
       "Telethon",
-      "Next.js 14",
+      "Next.js",
       "Tailwind",
-      "Gemini 2.5 Pro",
-      "Claude Sonnet",
+      "Gemini",
+      "Claude",
       "Render",
     ],
+    cardTech: [
+      "FastAPI",
+      "MongoDB",
+      "whatsapp-web.js",
+      "Telethon",
+      "Gemini / Claude",
+    ],
     image: "/projects/myagent-card.webp",
-    screenshots: ["/projects/Screenshot_20260511_190937_Chrome.jpg"],
+    screenshots: [
+      {
+        src: "/projects/myagent-system-prompt-settings.jpg",
+        alt: "מסך ההגדרות של myAgent עם עריכת הסיסטם פרומפט של הסוכן",
+      },
+    ],
     mermaidDiagram: `graph TB
     subgraph Users["משתמשים"]
         Customer["Customer - WhatsApp / Telegram"]
@@ -260,10 +312,23 @@ export const projects: ProjectData[] = [
       "SQLite",
       "Telegram Bot API",
     ],
+    cardTech: [
+      "Python",
+      "Flask",
+      "OpenAI API",
+      "FAISS",
+      "Telegram Bot API",
+    ],
     image: "/projects/ai-business-bot-card.webp",
     screenshots: [
-      "/projects/Screenshot_20260313_215842_Telegram.jpg",
-      "/projects/Screenshot_20260313_213735_Chrome.jpg",
+      {
+        src: "/projects/ai-business-chatbot-telegram-chat.jpg",
+        alt: "שיחה בטלגרם עם AI Business Chatbot: הבוט שולח ללקוח כתובת ודרכי הגעה ומציע שאלות המשך",
+      },
+      {
+        src: "/projects/ai-business-chatbot-admin-panel.jpg",
+        alt: "פאנל הניהול של AI Business Chatbot: יומן שיחות ובקשות מעבר לנציג אנושי",
+      },
     ],
     mermaidDiagram: `graph TB
     subgraph Users["משתמשים"]
@@ -359,10 +424,23 @@ export const projects: ProjectData[] = [
       "SQLite",
       "Telegram Bot API",
     ],
+    cardTech: [
+      "Python",
+      "Flask",
+      "Playwright",
+      "OpenAI API",
+      "Telegram Bot API",
+    ],
     image: "/projects/fb-leads-scanner-card.webp",
     screenshots: [
-      "/projects/Screenshot_20260313_213118_Chrome.jpg",
-      "/projects/Screenshot_20260313_213141_Chrome.jpg",
+      {
+        src: "/projects/fb-leads-scanner-scan-status.jpg",
+        alt: "פאנל FB Leads Scanner: סטטוס הסריקה, מספר הפוסטים שנסרקו והלידים שנמצאו",
+      },
+      {
+        src: "/projects/fb-leads-scanner-admin-menu.jpg",
+        alt: "תפריט הניהול של FB Leads Scanner: קבוצות פייסבוק, מילות מפתח, פרומפט AI ושעות שקטות",
+      },
     ],
     mermaidDiagram: `graph TB
     subgraph Users["משתמשים"]
@@ -442,21 +520,33 @@ export const projects: ProjectData[] = [
       "מערכת SaaS שמרכזת לבעל העסק מקום אחד לכל הפניות הנכנסות — מהמייל, מהוואטסאפ, ממסנג'ר ומהאינסטגרם — מסווגת אוטומטית כל הודעה, ומכינה טיוטת תשובה מתאימה כדי שבעל העסק רק יאשר וישלח. כוללת התראות טלגרם בזמן אמת על לידים חמים.",
     tech: [
       "FastAPI",
-      "SQLAlchemy 2.0 (async)",
+      "SQLAlchemy",
       "PostgreSQL + pgvector",
-      "Anthropic Claude",
+      "Claude",
       "OpenAI Embeddings",
       "Green API",
       "Meta Cloud API",
-      "Next.js 15",
+      "Next.js",
       "Tailwind",
       "shadcn/ui",
       "APScheduler",
       "Render",
       "Supabase",
     ],
+    cardTech: [
+      "FastAPI",
+      "Next.js",
+      "PostgreSQL",
+      "Claude",
+      "Meta Cloud API",
+    ],
     image: "/projects/leadsflow-card.webp",
-    screenshots: ["/projects/Screenshot_20260516_121229_Chrome.jpg"],
+    screenshots: [
+      {
+        src: "/projects/leadsflow-unified-inbox.jpg",
+        alt: "תיבה מאוחדת ב-LeadsFlow לפניות ממייל, WhatsApp, Messenger ו-Instagram, עם טיוטות תשובה",
+      },
+    ],
     mermaidDiagram: `graph TB
     subgraph Channels["ערוצי כניסה"]
         Email["Email"]
@@ -538,17 +628,29 @@ export const projects: ProjectData[] = [
     tech: [
       "FastAPI",
       "MongoDB",
-      "Anthropic Claude (Sonnet 4.6)",
+      "Claude",
       "Prompt Caching",
       "Jinja2",
       "Alpine.js",
       "Tailwind",
       "Render",
     ],
+    cardTech: [
+      "FastAPI",
+      "MongoDB",
+      "Claude",
+      "Alpine.js",
+    ],
     image: "/projects/contentflow-card.webp",
     screenshots: [
-      "/projects/Screenshot_20260523_223347_Chrome.jpg",
-      "/projects/Screenshot_20260523_223356_Chrome.jpg",
+      {
+        src: "/projects/Screenshot_20260523_223347_Chrome.jpg",
+        alt: "יצירת תוכן ב-ContentFlow: בחירה מתוך שמונה סוגי פוסטים, כמו טיפ מקצועי, המלצת לקוח והשקת מוצר",
+      },
+      {
+        src: "/projects/Screenshot_20260523_223356_Chrome.jpg",
+        alt: "טופס יצירת פוסט ב-ContentFlow: נושא, אורך, רשת חברתית והנחיות נוספות",
+      },
     ],
     mermaidDiagram: `graph TB
     subgraph User["משתמש"]
@@ -616,9 +718,9 @@ export const projects: ProjectData[] = [
       "מערכת SaaS בעברית שמייצרת הצעות מחיר מקצועיות ב-PDF עבור עסקי שירות תוך 60 שניות — עם AI שמנסח את הטקסט, מילוי חכם מתיאור חופשי (Quick AI), חתימה דיגיטלית בעמוד הציבורי ומעקב על מתי הלקוח פתח את ההצעה.",
     tech: [
       "FastAPI",
-      "Python 3.11",
-      "MongoDB (Motor async)",
-      "Anthropic Claude (Sonnet 4.6)",
+      "Python",
+      "MongoDB",
+      "Claude",
       "Prompt Caching",
       "WeasyPrint",
       "Jinja2",
@@ -627,8 +729,20 @@ export const projects: ProjectData[] = [
       "Cloudflare R2",
       "Render",
     ],
+    cardTech: [
+      "Python",
+      "FastAPI",
+      "MongoDB",
+      "Claude",
+      "WeasyPrint",
+    ],
     image: "/projects/offerflow-card.webp",
-    screenshots: ["/projects/Screenshot_20260523_223540_Chrome.jpg"],
+    screenshots: [
+      {
+        src: "/projects/offerflow-price-quote.jpg",
+        alt: "הצעת מחיר שנוצרה ב-OfferFlow, עם פירוט פריטים, סכום לתשלום, חתימה וכפתור אישור",
+      },
+    ],
     mermaidDiagram: `graph TB
     subgraph Owner["בעל העסק"]
         QuickAI["Quick AI - תיאור חופשי"]
@@ -729,11 +843,27 @@ export const projects: ProjectData[] = [
       "Zustand",
       "React Query",
     ],
+    cardTech: [
+      "Next.js",
+      "FastAPI",
+      "PostgreSQL",
+      "pgvector",
+      "Gemini",
+    ],
     image: "/projects/mentoros-card.webp",
     screenshots: [
-      "/projects/mentoros_memory.jpg",
-      "/projects/mentoros_profile.jpg",
-      "/projects/mentoros_dashboard.jpg",
+      {
+        src: "/projects/mentoros_memory.jpg",
+        alt: "מנהל הזיכרון של MentorOS: תובנות שנשמרו מהשיחות, עם רמת ביטחון לכל אחת",
+      },
+      {
+        src: "/projects/mentoros_profile.jpg",
+        alt: "עמוד הפרופיל ב-MentorOS: ערכים, חוזקות, דפוסים ומטרות של המשתמש",
+      },
+      {
+        src: "/projects/mentoros_dashboard.jpg",
+        alt: "דף הבית של MentorOS: שיחה חדשה, רפלקציה שבועית וזיכרונות אחרונים",
+      },
     ],
     mermaidDiagram: `graph TD
     User[משתמש] --> NextJS[Next.js 16 Frontend]
@@ -811,8 +941,19 @@ export const projects: ProjectData[] = [
       "Git Mirrors",
       "PostHog",
     ],
+    cardTech: [
+      "Python",
+      "MCP Python SDK",
+      "OAuth 2.1",
+      "MongoDB",
+    ],
     image: "/projects/codekeeper-mcp-card.webp",
-    screenshots: ["/projects/Screenshot_20261012_185327_Chrome.jpg"],
+    screenshots: [
+      {
+        src: "/projects/codekeeper-mcp-agent-instructions.jpg",
+        alt: "מסך \"הוראות לסוכן\" ב-CodeKeeper: טקסט שנטען אוטומטית בתחילת כל סשן של סוכן AI",
+      },
+    ],
     mermaidDiagram: `flowchart TB
   subgraph Clients["Clients"]
     CAI["claude.ai - Custom Connector"]
@@ -906,8 +1047,8 @@ export const projects: ProjectData[] = [
       "אפליקציה אינטראקטיבית שעוזרת להורים וילדים לבנות סדר יום יציב בתקופות לא יציבות. כוללת בניית יום עם גרירת פעילויות, מאגר פעילויות מותאם אישית, שיחת ערב עם רפלקציה על היום, מערכת אסימונים (תגמולים וחיזוקים), מדריך מקצועי להורים מאת מנתחת התנהגות, Push Notifications לתזכורות, ודארק מוד.",
     tech: [
       "TypeScript",
-      "React 19",
-      "Tailwind CSS 4",
+      "React",
+      "Tailwind CSS",
       "tRPC",
       "Drizzle ORM",
       "MySQL",
@@ -917,14 +1058,36 @@ export const projects: ProjectData[] = [
       "Web Push",
       "AWS S3",
     ],
+    cardTech: [
+      "TypeScript",
+      "React",
+      "tRPC",
+      "MySQL",
+      "Web Push",
+    ],
     image: "/projects/routine-anchors-card.webp",
     imagePosition: "bottom",
     screenshots: [
-      "/projects/routine_home.jpg",
-      "/projects/routine_my_day.jpg",
-      "/projects/routine_activities.jpg",
-      "/projects/routine_evening_chat.jpg",
-      "/projects/routine_parent_guide.jpg",
+      {
+        src: "/projects/routine_home.jpg",
+        alt: "מסך הבית של \"שגרה בחוסר שגרה\": היום שלי, מאגרי פעילויות, שיחת ערב ומדריך להורים",
+      },
+      {
+        src: "/projects/routine_my_day.jpg",
+        alt: "מסך \"היום שלי\": בניית סדר יום לילד בגרירת פעילויות סביב הארוחות",
+      },
+      {
+        src: "/projects/routine_activities.jpg",
+        alt: "מסך \"המאגרים שלי\": פעילויות לילדים, כמו ציור ויצירה, משחק קופסה וקריאת ספר",
+      },
+      {
+        src: "/projects/routine_evening_chat.jpg",
+        alt: "\"שיחת ערב\": הילד בוחר באימוג'י איך עבר עליו היום",
+      },
+      {
+        src: "/projects/routine_parent_guide.jpg",
+        alt: "\"מדריך להורים\": למה שגרה חשובה, והארוחות כעוגנים של היום",
+      },
     ],
     mermaidDiagram: `graph TB
     subgraph Users["משתמשים"]

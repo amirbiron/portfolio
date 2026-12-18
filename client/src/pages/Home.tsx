@@ -278,8 +278,9 @@ export default function Home() {
                     {project.description}
                   </p>
                   
+                  {/* רק הטכנולוגיות העיקריות (cardTech). הרשימה המלאה (tech) מוצגת בעמוד הפרויקט */}
                   <div className="flex flex-wrap gap-2 mb-4">
-                    {project.tech.map((tech, i) => (
+                    {project.cardTech.map((tech, i) => (
                       <span 
                         key={i}
                         className="text-xs px-2 py-1 bg-muted border border-border text-muted-foreground"

@@ -35,6 +35,12 @@ export interface PageMeta {
    */
   image?: string;
   /**
+   * התמונות שבתוכן העמוד, כנתיבים מתוך client/public, לרישום במפת האתר (<image:image> בתוך ה-<url> של העמוד).
+   * היום אלה צילומי המסך של עמוד פרויקט. הן נטענות רק אחרי שה-JavaScript רץ, וגוגל ממליצה לרשום במפה תמונות
+   * כאלה, שאולי לא ימצא לבד. מקור: https://developers.google.com/search/docs/crawling-indexing/sitemaps/image-sitemaps
+   */
+  sitemapImages?: string[];
+  /**
    * לעמוד שאינו חלק מאפליקציית React ויש לו מסמך HTML משלו (כרטיס הביקור): הקובץ, יחסית ל-client/.
    * הבנייה מכניסה לו את תגיות ה-head במקום הסמן <!-- page-meta -->, והשרת מגיש אותו כמו שהוא.
    * בלי השדה העמוד מוגש כ-index.html של האפליקציה, עם ה-head שלו.
@@ -71,6 +77,7 @@ export const pages: PageMeta[] = [
       type: "website",
       inSitemap: true,
       image,
+      sitemapImages: project.screenshots.map((shot) => shot.src),
     };
     if (!project.askAi) return [projectPage];
     // הכותרת כמו הכותרת שבראש עמוד הצ'אט, והתיאור הוא משפט הפתיחה של הסוכן באותו עמוד

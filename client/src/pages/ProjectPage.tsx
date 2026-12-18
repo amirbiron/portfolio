@@ -13,13 +13,13 @@ import {
   X,
   Bot,
 } from "lucide-react";
-import { useEffect, useRef, useState, useCallback, type ComponentProps } from "react";
+import { useEffect, useId, useRef, useState, useCallback, type ComponentProps } from "react";
 import { Link, useParams } from "wouter";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion, type Transition } from "framer-motion";
 import mermaid from "mermaid";
 import { ExternalLinkButton } from "@/components/ExternalLinkButton";
 import { toast } from "sonner";
-import { projects } from "@/lib/projects";
+import { projects, type Screenshot } from "@/lib/projects";
 
 // הגדרות Mermaid לערכת נושא כהה
 const mermaidConfig = {
@@ -77,121 +77,263 @@ function MermaidDiagram({ chart }: { chart: string }) {
   );
 }
 
-// גלריית צילומי מסך עם Lightbox
-function ScreenshotGallery({ images }: { images: string[] }) {
-  const [selected, setSelected] = useState<number | null>(null);
+/**
+ * המעבר בין הבמה למסך המלא: התמונה עצמה גדלה מהמקום שלה, ובסגירה חוזרת אליו. זו התנועה של flip-dialog מ-finesse
+ * (פתיחה ב-0.48 שניות עם cubic-bezier(.22,1,.36,1), סגירה ב-0.4 שניות עם cubic-bezier(.5,0,.75,0)), בנויה כאן עם layoutId.
+ * בתנועה משותפת (layoutId) המעבר שרץ הוא של האלמנט שהתמונה נעה אליו: בפתיחה של התמונה במסך המלא, ובסגירה של התמונה שעל הבמה.
+ * מקור: https://motion.dev/docs/react-layout-animations ("the transition defined for element we're animating to will be used"),
+ * והמפתח layout נקרא ב-getValueTransition(layoutTransition, "layout") ב-create-projection-node.mjs (framer-motion 12.23.22).
+ * במצב "הפחתת תנועה" (MotionConfig ב-App.tsx) אנימציית layout רצה עם type: false, כלומר התמונה מופיעה מיד בגודל המלא
+ * (visualElement.shouldReduceMotion באותו קובץ).
+ */
+const ZOOM_OPEN: Transition = { layout: { duration: 0.48, ease: [0.22, 1, 0.36, 1] } };
+const ZOOM_CLOSE: Transition = { layout: { duration: 0.4, ease: [0.5, 0, 0.75, 0] } };
 
-  const goNext = useCallback(() => {
-    setSelected((prev) => (prev === null ? null : (prev + 1) % images.length));
-  }, [images.length]);
+/**
+ * גלריית צילומי המסך: תמונה אחת גדולה על במה, רצועה של תמונות קטנות לבחירה, ומסך מלא.
+ *
+ * - הבמה: חלון טרמינל בגובה קבוע, כדי שהעמוד לא יקפוץ במעבר בין תמונה רחבה לגבוהה. התמונה מוצגת שלמה, במרכז,
+ *   ובצדדים שחור. תיבת ה-img היא בגודל התמונה עצמה (max-w-full max-h-full, בלי w-full ובלי object-contain): כך היחס
+ *   שלה זהה ליחס של התמונה במסך המלא, והתמונה לא נמתחת בזמן ההגדלה. מהסיבה הזו גם אין עליה הגדלה ב-hover: היא משנה
+ *   את הגודל הנמדד של התמונה בדיוק ברגע הלחיצה.
+ * - הרצועה: כל תמונה ברוחב הטבעי שלה. צילום גבוה נחתך ליחס 9:16 מלמעלה, בעזרת רוחב מינימלי, בלי לשמור מידות בקוד.
+ *   בפרויקט עם תמונה אחת אין רצועה ואין מונה.
+ * - המסך המלא: ימינה עובר לתמונה הבאה ושמאלה לקודמת, כמו ברצועה, שבה התמונה הבאה יושבת מימין (העמוד עצמו LTR).
+ *
+ * שני מצבים נפרדים: איזו תמונה נבחרה (selected), והאם המסך המלא פתוח (open). מעבר תמונה במסך המלא מחליף גם את
+ * התמונה שעל הבמה ואת הסימון ברצועה, כך שבסגירה התמונה מתכווצת אל המקום של עצמה ולא אל המקום של תמונה אחרת.
+ * השינוי בתמונה לא מפעיל אנימציית layout: layoutDependency={open} מודד את התמונה רק כשהמסך המלא נפתח או נסגר
+ * (getSnapshotBeforeUpdate ב-MeasureLayout.mjs), אחרת החלפת תמונה ביחס אחר הייתה נמתחת לגודל החדש.
+ */
+function ScreenshotGallery({ images }: { images: Screenshot[] }) {
+  const [selected, setSelected] = useState(0);
+  const [open, setOpen] = useState(false);
+  // התמונה שעל הבמה מורמת מעל המסך המלא (z-index 60 מול 50) מרגע הפתיחה ועד שהסגירה נגמרת. בסגירה היא זו שעפה
+  // בחזרה לבמה, ובלי ההרמה הייתה עפה מתחת לרקע של המסך המלא, שעוד נעלם בדהייה. כשהמסך המלא פתוח היא מוסתרת
+  // ממילא (visibility: hidden מ-framer-motion, כי layoutCrossfade={false}), כך שההרמה לא מכסה עליו
+  const [raised, setRaised] = useState(false);
+  const layoutId = `screenshot-${useId()}`;
+  const reduceMotion = useReducedMotion();
+  const stageRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const hasStrip = images.length > 1;
+  const current = images[selected];
 
-  const goPrev = useCallback(() => {
-    setSelected((prev) =>
-      prev === null ? null : (prev - 1 + images.length) % images.length,
-    );
-  }, [images.length]);
+  const openZoom = () => {
+    setRaised(true);
+    setOpen(true);
+  };
+  const closeZoom = useCallback(() => setOpen(false), []);
+  const goNext = useCallback(() => setSelected((i) => (i + 1) % images.length), [images.length]);
+  const goPrev = useCallback(() => setSelected((i) => (i - 1 + images.length) % images.length), [images.length]);
 
-  // מקשי מקלדת לניווט
+  // מקלדת במסך המלא: Escape סוגר, החצים עוברים תמונה, ו-Tab נשאר בתוך המסך המלא ולא בורח לעמוד שמאחוריו
   useEffect(() => {
-    if (selected === null) return;
+    if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelected(null);
-      if (e.key === "ArrowRight") goPrev(); // RTL
-      if (e.key === "ArrowLeft") goNext(); // RTL
+      if (e.key === "Escape") closeZoom();
+      else if (e.key === "ArrowRight") goNext();
+      else if (e.key === "ArrowLeft") goPrev();
+      else if (e.key === "Tab" && dialogRef.current) {
+        const buttons = Array.from(dialogRef.current.querySelectorAll<HTMLButtonElement>("button"));
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        const active = document.activeElement;
+        if (!first || !last) return;
+        if (!dialogRef.current.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        } else if (e.shiftKey && active === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [selected, goNext, goPrev]);
+  }, [open, closeZoom, goNext, goPrev]);
+
+  // בסגירה הפוקוס חוזר לבמה, כדי שמי שגולש במקלדת ימשיך מאותו מקום. preventScroll: אם העמוד נגלל בזמן
+  // שהמסך המלא היה פתוח, הפוקוס לא יקפיץ אותו
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !open) stageRef.current?.focus({ preventScroll: true });
+    wasOpen.current = open;
+  }, [open]);
+
+  // גלילת הרצועה אל התמונה שנבחרה, רק כמה שצריך כדי שתיראה, ולא בטעינה הראשונה.
+  // scrollBy על הרצועה עצמה ולא scrollIntoView: scrollIntoView גולל את כל המכלים שמעל האלמנט, כולל העמוד
+  // (ברירת המחדל של container היא "all"), וגם עם block: "nearest" הוא מזיז את העמוד כשהרצועה רק בחלקה על המסך.
+  // מקור: https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView
+  const scrolledTo = useRef(selected);
+  useEffect(() => {
+    if (scrolledTo.current === selected) return;
+    scrolledTo.current = selected;
+    const strip = stripRef.current;
+    const thumb = thumbRefs.current[selected];
+    if (!strip || !thumb) return;
+    const stripBox = strip.getBoundingClientRect();
+    const thumbBox = thumb.getBoundingClientRect();
+    const behavior = reduceMotion ? "auto" : "smooth";
+    if (thumbBox.left < stripBox.left) strip.scrollBy({ left: thumbBox.left - stripBox.left, behavior });
+    else if (thumbBox.right > stripBox.right) strip.scrollBy({ left: thumbBox.right - stripBox.right, behavior });
+  }, [selected, reduceMotion]);
 
   return (
     <>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-        {images.map((src, idx) => (
-          <motion.div
-            key={idx}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: idx * 0.1 }}
-            className="cursor-pointer group"
-            onClick={() => setSelected(idx)}
-          >
-            <div className="terminal-window overflow-hidden">
-              <div className="terminal-header">
-                <div className="terminal-dot border-primary" />
-                <div className="terminal-dot border-accent" />
-                <div className="terminal-dot border-destructive" />
-              </div>
-              <img
-                src={src}
-                alt={`Screenshot ${idx + 1}`}
-                className="w-full aspect-[9/16] object-cover object-top group-hover:scale-105 transition-transform duration-300"
-              />
-            </div>
-          </motion.div>
-        ))}
+      <div className="terminal-window">
+        <div className="terminal-header">
+          <div className="terminal-dot border-primary" />
+          <div className="terminal-dot border-accent" />
+          <div className="terminal-dot border-destructive" />
+          {hasStrip && (
+            <span className="ml-auto text-sm text-muted-foreground tabular-nums">
+              {selected + 1} / {images.length}
+            </span>
+          )}
+        </div>
+        {/* בלי overflow-hidden על חלון הטרמינל: בסגירה התמונה עפה בחזרה דרך הקצוות שלו, והוא היה חותך אותה */}
+        <button
+          ref={stageRef}
+          type="button"
+          aria-haspopup="dialog"
+          onClick={openZoom}
+          className="flex h-[318px] w-full cursor-zoom-in items-center justify-center bg-black focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary md:h-[560px]"
+        >
+          <motion.img
+            layoutId={layoutId}
+            layoutDependency={open}
+            layoutCrossfade={false}
+            transition={ZOOM_CLOSE}
+            // הקריאה נלקחת מה-props של הרינדור שבו האנימציה התחילה, כך ש-open כאן הוא הערך של אותו רגע
+            onLayoutAnimationComplete={() => {
+              if (!open) setRaised(false);
+            }}
+            src={current.src}
+            alt={current.alt}
+            className={`max-h-full max-w-full${raised ? " relative z-[60]" : ""}`}
+          />
+        </button>
       </div>
 
-      {/* Lightbox */}
-      <AnimatePresence>
-        {selected !== null && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-background/95 flex items-center justify-center p-4"
-            onClick={() => setSelected(null)}
-          >
-            <Button
-              size="sm"
-              variant="ghost"
-              className="absolute top-4 right-4 text-foreground z-50"
-              onClick={() => setSelected(null)}
+      {hasStrip && (
+        <div
+          ref={stripRef}
+          className="mt-4 flex gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {images.map((shot, i) => (
+            <button
+              key={shot.src}
+              ref={(el) => {
+                thumbRefs.current[i] = el;
+              }}
+              type="button"
+              aria-current={i === selected ? "true" : undefined}
+              onClick={() => setSelected(i)}
+              className={`shrink-0 border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary ${
+                i === selected ? "border-accent" : "border-border hover:border-accent/50"
+              }`}
             >
-              <X className="h-6 w-6" />
-            </Button>
+              <img
+                src={shot.src}
+                alt={shot.alt}
+                className="block h-[84px] w-auto min-w-[47px] object-cover object-top md:h-[110px] md:min-w-[62px]"
+              />
+            </button>
+          ))}
+        </div>
+      )}
 
-            {images.length > 1 && (
-              <>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-foreground z-50"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    goPrev();
-                  }}
-                >
-                  <ChevronRight className="h-8 w-8" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground z-50"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    goNext();
-                  }}
-                >
-                  <ChevronLeft className="h-8 w-8" />
-                </Button>
-              </>
-            )}
+      <AnimatePresence>
+        {open && (
+          // layoutRoot: המסך המלא הוא fixed, ובלי זה Motion לא מביא בחשבון את גלילת העמוד כשהוא מודד את התמונה שבתוכו.
+          // מקור: https://motion.dev/docs/react-layout-animations, "Animating within fixed containers"
+          <motion.div
+            ref={dialogRef}
+            layoutRoot
+            role="dialog"
+            aria-modal="true"
+            aria-label={current.alt}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            onClick={closeZoom}
+          >
+            {/* הרקע והכפתורים נעלמים בדהייה, והתמונה לא בתוכם: היא עפה בעצמה, בלי שהדהייה תעלים אותה בדרך */}
+            <motion.div
+              aria-hidden="true"
+              className="absolute inset-0 bg-background/95"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+            />
 
             <motion.img
-              key={selected}
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              src={images[selected]}
-              alt={`Screenshot ${selected + 1}`}
-              className="max-h-[90vh] max-w-[90vw] object-contain rounded"
+              layoutId={layoutId}
+              layoutDependency={open}
+              layoutCrossfade={false}
+              transition={ZOOM_OPEN}
+              src={current.src}
+              alt={current.alt}
+              className="relative max-h-[90vh] max-w-[90vw]"
               onClick={(e) => e.stopPropagation()}
             />
 
-            <div className="absolute bottom-4 text-sm text-muted-foreground">
-              {selected + 1} / {images.length}
-            </div>
+            {/* מעל התמונה, כדי שבטלפון החיצים יהיו לחיצים גם כשהם על קצה התמונה. השכבה עצמה לא תופסת לחיצות */}
+            <motion.div
+              className="pointer-events-none absolute inset-0"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              <Button
+                autoFocus
+                size="sm"
+                variant="ghost"
+                aria-label="סגירה"
+                className="pointer-events-auto absolute top-4 right-4 text-foreground"
+                onClick={closeZoom}
+              >
+                <X className="h-6 w-6" />
+              </Button>
+
+              {hasStrip && (
+                <>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label="התמונה הבאה"
+                    className="pointer-events-auto absolute right-4 top-1/2 -translate-y-1/2 text-foreground"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      goNext();
+                    }}
+                  >
+                    <ChevronRight className="h-8 w-8" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label="התמונה הקודמת"
+                    className="pointer-events-auto absolute left-4 top-1/2 -translate-y-1/2 text-foreground"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      goPrev();
+                    }}
+                  >
+                    <ChevronLeft className="h-8 w-8" />
+                  </Button>
+                  <div className="absolute inset-x-0 bottom-4 text-center text-sm text-muted-foreground tabular-nums">
+                    {selected + 1} / {images.length}
+                  </div>
+                </>
+              )}
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -361,7 +503,8 @@ export default function ProjectPage() {
               $ ls ./screenshots
             </h2>
           </motion.div>
-          <ScreenshotGallery images={project.screenshots} />
+          {/* key: כפתור "הפרויקט הבא" מחליף פרויקט בלי להחליף את העמוד, והגלריה מתחילה מחדש מהתמונה הראשונה שלו */}
+          <ScreenshotGallery key={project.slug} images={project.screenshots} />
         </div>
       </section>
 
