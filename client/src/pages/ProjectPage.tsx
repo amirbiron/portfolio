@@ -386,6 +386,8 @@ export default function ProjectPage() {
       {/* Header */}
       {/* בטלפון (מתחת ל-sm) החזרה והכפתורים לא נכנסים בשורה אחת: ב-codekeeper הם הגיעו 152px מעבר למסך של 360px.
           לכן שתי שורות: החזרה למעלה, והכפתורים מתחתיה ברוחב שווה על כל השורה, כמו Details ו-Demo בכרטיס בדף הבית.
+          כפתור יחיד (בפרויקט ללקוח בלי דמו יש רק Code) נשאר ברוחב התוכן שלו, בתחילת השורה, ולא נמתח על כל השורה:
+          only:flex-none, כלומר :only-child, נקבע לפי הכפתורים שמוצגים בפועל, בלי לספור אותם בקוד בנפרד.
           מ-sm ומעלה הכל בשורה אחת, כמו קודם */}
       <header className="border-b border-border py-4">
         <div className="container flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -405,7 +407,7 @@ export default function ProjectPage() {
               <ExternalLinkButton
                 href={project.demo}
                 size="sm"
-                className="flex-1 sm:flex-none bg-primary/20 text-primary border border-primary hover:bg-primary hover:text-primary-foreground"
+                className="flex-1 only:flex-none sm:flex-none bg-primary/20 text-primary border border-primary hover:bg-primary hover:text-primary-foreground"
               >
                 <ExternalLink className="mr-2 h-3 w-3" />
                 {project.demoLabel || "Demo"}
@@ -416,7 +418,7 @@ export default function ProjectPage() {
                 href={project.repo}
                 size="sm"
                 variant="outline"
-                className="flex-1 sm:flex-none border-accent text-accent hover:bg-accent/10"
+                className="flex-1 only:flex-none sm:flex-none border-accent text-accent hover:bg-accent/10"
               >
                 {project.repoLabel ? (
                   <ExternalLink className="mr-2 h-3 w-3" />
@@ -430,7 +432,7 @@ export default function ProjectPage() {
                 <ClosedCodeButton
                   size="sm"
                   variant="outline"
-                  className="flex-1 sm:flex-none border-accent text-accent hover:bg-accent/10"
+                  className="flex-1 only:flex-none sm:flex-none border-accent text-accent hover:bg-accent/10"
                 >
                   <Github className="mr-2 h-3 w-3" />
                   Code
@@ -441,7 +443,7 @@ export default function ProjectPage() {
               <Button
                 asChild
                 size="sm"
-                className="flex-1 sm:flex-none bg-accent/20 text-accent border border-accent hover:bg-accent hover:text-accent-foreground"
+                className="flex-1 only:flex-none sm:flex-none bg-accent/20 text-accent border border-accent hover:bg-accent hover:text-accent-foreground"
               >
                 <Link href={`/project/${project.slug}/ask-ai`}>
                   <Bot className="mr-2 h-3 w-3" />
