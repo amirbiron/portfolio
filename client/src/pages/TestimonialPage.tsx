@@ -80,7 +80,7 @@ export default function TestimonialPage() {
                 <div className="terminal-dot border-accent" />
                 <div className="terminal-dot border-destructive" />
                 <span className="text-sm text-muted-foreground ml-2">
-                  ~/testimonials/{testimonial.fileName}
+                  {testimonial.fileName}
                 </span>
               </div>
 
