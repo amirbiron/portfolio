@@ -378,34 +378,45 @@ export default function ProjectPage() {
   }
 
   // כפתורי הפעולה (דמו, קוד, Ask AI) מוצגים רק כשיש להם יעד. כפתור Code מוצג גם בפרויקט ללקוח,
-  // ושם הוא מסביר שהקוד סגור. בפרויקט שאין לו אף אחד מהם גם המיכל לא מרונדר, כדי שלא יישאר רווח ריק
-  const hasActions = Boolean(project.demo || project.repo || project.clientProject || project.askAi);
+  // ושם הוא מסביר שהקוד סגור. זה המקום היחיד שקובע אילו כפתורים מוצגים: הכפתורים בראש העמוד ובתחתית, ומספר
+  // הכפתורים (שקובע את הפריסה), נגזרים כולם מכאן, כך שלא יכולים להיות ביניהם פערים
+  const shownActions = {
+    // הקישור עצמו ולא רק כן/לא, כדי שהכפתור ישתמש בו ו-TypeScript יידע שהוא קיים
+    demo: project.demo,
+    code: Boolean(project.repo || project.clientProject),
+    askAi: Boolean(project.askAi),
+  };
+  const actionCount = Object.values(shownActions).filter(Boolean).length;
 
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      {/* בטלפון (מתחת ל-sm) החזרה והכפתורים לא נכנסים בשורה אחת: ב-codekeeper הם הגיעו 152px מעבר למסך של 360px.
-          לכן שתי שורות: החזרה למעלה, והכפתורים מתחתיה ברוחב שווה על כל השורה, כמו Details ו-Demo בכרטיס בדף הבית.
-          כפתור יחיד (בפרויקט ללקוח בלי דמו יש רק Code) נשאר ברוחב התוכן שלו, בתחילת השורה, ולא נמתח על כל השורה:
-          only:flex-none, כלומר :only-child, נקבע לפי הכפתורים שמוצגים בפועל, בלי לספור אותם בקוד בנפרד.
+      {/* החזרה והכפתורים בשורה אחת, החזרה בצד שמאל והכפתורים בקצה הימני, ו-flex-wrap מוריד את הכפתורים לשורה משלהם
+          רק כשהם לא נכנסים, במקום שיחרגו מהמסך.
+          - כמה כפתורים, בטלפון (מתחת ל-sm): בשורה משלהם תמיד (basis-full), ברוחב שווה על כל השורה, כמו Details ו-Demo
+            בכרטיס בדף הבית. יחד עם החזרה הם לא נכנסים: ב-codekeeper הם הגיעו 152px מעבר למסך של 360px.
+          - כפתור אחד (בפרויקט ללקוח בלי דמו יש רק Code): באותה שורה עם החזרה, ברוחב התוכן שלו (only:flex-none, כלומר
+            :only-child). במסך צר מדי לשניהם (320px) הוא יורד לשורה הבאה.
           מ-sm ומעלה הכל בשורה אחת, כמו קודם */}
       <header className="border-b border-border py-4">
-        <div className="container flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="container flex flex-wrap items-center justify-between gap-3">
           <Button
             asChild
             variant="ghost"
-            className="self-start text-primary hover:text-primary/80 sm:self-auto"
+            className="text-primary hover:text-primary/80"
           >
             <Link href="/">
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Portfolio
             </Link>
           </Button>
-          {hasActions && (
-          <div className="flex gap-2 sm:gap-3">
-            {project.demo && (
+          {/* ב-className עם תנאי, כל מחלקה היא מילה שלמה עם רווח לפני ה-${...}: Tailwind מוצא מחלקות בסריקה של הטקסט,
+              ומחלקת הרווח של המסך הרחב, כשהודבקה ל-${, לא נמצאה ולא נוצרה, כך שהרווח בין הכפתורים ירד במחשב מ-12px ל-8px */}
+          {actionCount > 0 && (
+          <div className={`flex gap-2 sm:gap-3 ${actionCount > 1 ? "basis-full sm:basis-auto" : ""}`}>
+            {shownActions.demo && (
               <ExternalLinkButton
-                href={project.demo}
+                href={shownActions.demo}
                 size="sm"
                 className="flex-1 only:flex-none sm:flex-none bg-primary/20 text-primary border border-primary hover:bg-primary hover:text-primary-foreground"
               >
@@ -413,7 +424,7 @@ export default function ProjectPage() {
                 {project.demoLabel || "Demo"}
               </ExternalLinkButton>
             )}
-            {project.repo ? (
+            {shownActions.code && (project.repo ? (
               <ExternalLinkButton
                 href={project.repo}
                 size="sm"
@@ -428,18 +439,16 @@ export default function ProjectPage() {
                 {project.repoLabel || "Code"}
               </ExternalLinkButton>
             ) : (
-              project.clientProject && (
-                <ClosedCodeButton
-                  size="sm"
-                  variant="outline"
-                  className="flex-1 only:flex-none sm:flex-none border-accent text-accent hover:bg-accent/10"
-                >
-                  <Github className="mr-2 h-3 w-3" />
-                  Code
-                </ClosedCodeButton>
-              )
-            )}
-            {project.askAi && (
+              <ClosedCodeButton
+                size="sm"
+                variant="outline"
+                className="flex-1 only:flex-none sm:flex-none border-accent text-accent hover:bg-accent/10"
+              >
+                <Github className="mr-2 h-3 w-3" />
+                Code
+              </ClosedCodeButton>
+            ))}
+            {shownActions.askAi && (
               <Button
                 asChild
                 size="sm"
@@ -637,24 +646,25 @@ export default function ProjectPage() {
             </Button>
             {/* בטלפון (מתחת ל-md), בפרויקט עם Ask AI: כמו בכרטיס בדף הבית, הדמו והקוד בשורה ברוחב שווה, ו-Ask AI ברוחב
                 מלא מתחתם. שלושתם בשורה אחת רחבים מהמסך (ב-codekeeper-mcp ב-64px), והשורה ממורכזת, כך שהכפתור הראשון נחתך
-                גם משמאל, במקום שאי אפשר לגלול אליו. בפרויקט בלי Ask AI שני הכפתורים נכנסים בשורה, והם נשארים כמו שהיו */}
-            {hasActions && (
-            <div className={project.askAi ? "flex w-full flex-col gap-2 md:w-auto md:flex-row md:gap-3" : "flex gap-3"}>
+                גם משמאל, במקום שאי אפשר לגלול אליו. בפרויקט בלי Ask AI שני הכפתורים נכנסים בשורה, והם נשארים כמו שהיו.
+                פרויקט עם כפתור אחד בלבד מקבל אותו רק בראש העמוד: בתחתית הוא היה חוזר על אותו כפתור, בלי שום דבר שלצידו */}
+            {actionCount > 1 && (
+            <div className={shownActions.askAi ? "flex w-full flex-col gap-2 md:w-auto md:flex-row md:gap-3" : "flex gap-3"}>
               <div className="flex gap-3">
-              {project.demo && (
+              {shownActions.demo && (
                 <ExternalLinkButton
-                  href={project.demo}
-                  className={`${project.askAi ? "flex-1 md:flex-none " : ""}bg-primary text-primary-foreground hover:bg-primary/90 neon-border`}
+                  href={shownActions.demo}
+                  className={`${shownActions.askAi ? "flex-1 md:flex-none" : ""} bg-primary text-primary-foreground hover:bg-primary/90 neon-border`}
                 >
                   <ExternalLink className="mr-2 h-4 w-4" />
                   {project.demoLabel || "Demo"}
                 </ExternalLinkButton>
               )}
-              {project.repo ? (
+              {shownActions.code && (project.repo ? (
                 <ExternalLinkButton
                   href={project.repo}
                   variant="outline"
-                  className={`${project.askAi ? "flex-1 md:flex-none " : ""}border-accent text-accent hover:bg-accent/10`}
+                  className={`${shownActions.askAi ? "flex-1 md:flex-none" : ""} border-accent text-accent hover:bg-accent/10`}
                 >
                   {project.repoLabel ? (
                     <ExternalLink className="mr-2 h-4 w-4" />
@@ -664,18 +674,16 @@ export default function ProjectPage() {
                   {project.repoLabel || "Code"}
                 </ExternalLinkButton>
               ) : (
-                project.clientProject && (
-                  <ClosedCodeButton
-                    variant="outline"
-                    className={`${project.askAi ? "flex-1 md:flex-none " : ""}border-accent text-accent hover:bg-accent/10`}
-                  >
-                    <Github className="mr-2 h-4 w-4" />
-                    Code
-                  </ClosedCodeButton>
-                )
-              )}
+                <ClosedCodeButton
+                  variant="outline"
+                  className={`${shownActions.askAi ? "flex-1 md:flex-none" : ""} border-accent text-accent hover:bg-accent/10`}
+                >
+                  <Github className="mr-2 h-4 w-4" />
+                  Code
+                </ClosedCodeButton>
+              ))}
               </div>
-              {project.askAi && (
+              {shownActions.askAi && (
                 <Button
                   asChild
                   className="w-full md:w-auto bg-accent text-accent-foreground hover:bg-accent/90 neon-border"
