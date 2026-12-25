@@ -200,10 +200,10 @@ const IMAGE_TYPES: Record<string, string> = {
  *    - שאר העמודים: אחרי הבנייה, writeBundle לוקח את index.html הסופי (עם שמות הקבצים המגובבים), מפצל אותו
  *      סביב ה-head של דף הבית, ושומר ב-dist/page-html.json את שני החלקים ואת ה-head של כל עמוד.
  *      השרת (server/index.ts) מרכיב משם את העמוד לפי הנתיב. כך השרת לא צריך לדעת דבר על הנתונים או על כתובת האתר.
- *    - עמוד שיש לו מסמך משלו (PageMeta.document, כרטיס הביקור): writeBundle קורא את הקובץ מ-client/, מכניס את
+ *    - עמוד שיש לו מסמך משלו (PageMeta.document, כרטיסי הביקור): writeBundle קורא את הקובץ מ-client/, מכניס את
  *      ה-head שלו במקום הסמן, ושומר באותו page-html.json את ה-HTML המלא שלו. Vite לא בונה את הקובץ הזה (הוא לא
  *      נקודת כניסה של הבנייה) ולא מעתיק אותו ל-dist/public, ולכן הוא מוגש רק בכתובת שלו ולא גם ככתובת .html.
- *      בשרת הפיתוח Vite מגיש את /card מתוך client/card.html (htmlFallbackMiddleware מנסה את הנתיב עם .html),
+ *      בשרת הפיתוח Vite מגיש כל כרטיס מהקובץ שלו, למשל /card מתוך client/card.html (htmlFallbackMiddleware מנסה את הנתיב עם .html),
  *      ו-transformIndexHtml מכניס לו את ה-head שלו לפי שם הקובץ.
  *    הקישור הקנוני ב-head של ה-HTML המקורי, בכתובת מלאה, ומצביע על העמוד עצמו, כמו שגוגל ממליץ.
  *    מקור: https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls
@@ -254,7 +254,7 @@ function vitePluginSeo(): Plugin {
 
     // פונקציה רגילה, בלי order: ב-Vite 7.1 היא רצה אחרי עיבוד ה-HTML של Vite, כך שהוא לא נוגע בתגיות שהיא מכניסה.
     // מקור: resolveHtmlTransforms ו-buildHtmlPlugin ב-node_modules/vite/dist/node/chunks/dep-*.js
-    // בבנייה היא רצה רק על index.html. בשרת הפיתוח גם על מסמך של עמוד (client/card.html), שמקבל את ה-head שלו
+    // בבנייה היא רצה רק על index.html. בשרת הפיתוח גם על מסמך של עמוד (כמו client/card.html), שמקבל את ה-head שלו
     transformIndexHtml(html, ctx) {
       const page = pageOfDocument(ctx.filename) ?? getPageMeta("/");
       return insertPageHead(html, renderPageHead(page, siteUrl), path.relative(PROJECT_ROOT, ctx.filename));

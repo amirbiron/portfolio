@@ -6,10 +6,10 @@
  * 3. scripts/check-seo.mjs: הבדיקה שהשרת מגיש לכל עמוד את ה-head שלו.
  *
  * הקובץ נטען גם מתוך vite.config.ts, ולכן הוא מייבא רק את קבצי הנתונים, בנתיב יחסי ולא דרך הקיצור @/.
- * עמוד חדש (פרויקט, המלצה או פוסט) נכנס לכאן לבד, מתוך קובץ הנתונים שלו.
+ * עמוד חדש (פרויקט, המלצה, פוסט או כרטיס ביקור) נכנס לכאן לבד, מתוך קובץ הנתונים שלו.
  */
 import { blogPosts, blogSlugs } from "./blog";
-import { card } from "./card";
+import { cards } from "./card";
 import { projects } from "./projects";
 import { testimonials } from "./testimonials";
 
@@ -41,7 +41,7 @@ export interface PageMeta {
    */
   sitemapImages?: string[];
   /**
-   * לעמוד שאינו חלק מאפליקציית React ויש לו מסמך HTML משלו (כרטיס הביקור): הקובץ, יחסית ל-client/.
+   * לעמוד שאינו חלק מאפליקציית React ויש לו מסמך HTML משלו (כרטיסי הביקור): הקובץ, יחסית ל-client/.
    * הבנייה מכניסה לו את תגיות ה-head במקום הסמן <!-- page-meta -->, והשרת מגיש אותו כמו שהוא.
    * בלי השדה העמוד מוגש כ-index.html של האפליקציה, עם ה-head שלו.
    */
@@ -62,8 +62,8 @@ const HOME: PageMeta = {
 };
 
 /**
- * כל העמודים באתר: העמודים של האפליקציה, לפי הנתיבים שמוגדרים ב-App.tsx, וכרטיס הביקור, שאינו באפליקציה
- * ויש לו מסמך משלו (document). דף הבית ראשון
+ * כל העמודים באתר: העמודים של האפליקציה, לפי הנתיבים שמוגדרים ב-App.tsx, וכרטיסי הביקור, שאינם באפליקציה
+ * ולכל אחד מהם מסמך משלו (document). דף הבית ראשון
  */
 export const pages: PageMeta[] = [
   HOME,
@@ -112,15 +112,17 @@ export const pages: PageMeta[] = [
       inSitemap: true,
     })
   ),
-  {
-    path: card.path,
-    title: card.title,
-    description: card.description,
-    type: "website",
-    inSitemap: true,
-    image: card.image,
-    document: card.document,
-  },
+  ...cards.map(
+    (card): PageMeta => ({
+      path: card.path,
+      title: card.title,
+      description: card.description,
+      type: "website",
+      inSitemap: true,
+      image: card.image,
+      document: card.document,
+    })
+  ),
 ];
 
 const pagesByPath = new Map(pages.map(page => [page.path, page]));

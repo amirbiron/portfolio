@@ -134,7 +134,7 @@ try {
 
     // עמוד אמיתי ממשיך לקבל 200 (את כל העמודים בודק scripts/check-seo.mjs)
     if (KNOWN_PAGE) await expectStatus(port, 200, { label: `GET ${KNOWN_PAGE}`, path: KNOWN_PAGE });
-    // וגם עמוד שיש לו מסמך משלו (PageMeta.document, כרטיס הביקור): השרת מגיש אותו מ-documents ולא מ-heads, והוא
+    // וגם עמוד שיש לו מסמך משלו (PageMeta.document, כרטיסי הביקור): השרת מגיש אותו מ-documents ולא מ-heads, והוא
     // חייב להיחשב עמוד מוכר, ולא כתובת שלא קיימת
     for (const page of pages.filter(p => p.document))
       await expectStatus(port, 200, { label: `GET ${page.path}`, path: page.path });
