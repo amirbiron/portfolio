@@ -6,6 +6,9 @@
  * התיקון: הטקסט של ההערה נעטף ב-span עם dir="rtl", שהדפדפן מבודד מהשורה (unicode-bidi: isolate מגיליון
  * הסגנון שלו). ההזחה וסימני ההערה (// # -- /* * <!-- """ ''' בהתחלה, ו-* / --> """ ''' בסוף) נשארים מחוץ
  * לעטיפה: אחרת ההזחה עוברת לצד ימין וההערה נדחפת לקצה השמאלי, ו-<!-- ו---> מתהפכים ונראים שבורים.
+ * גם סימני התגית שצמודים לטקסט ב-HTML וב-JSX (> או /> לפניו, < או </ אחריו) נשארים בחוץ: Shiki צובע אותם באותו
+ * צבע כמו הטקסט ומוציא את שלושתם כקטע אחד, ובתוך העטיפה <b>טקסט</b> מוצג עם /> לפני הטקסט ועם < אחריו.
+ * < או > שהם חלק מהערה או ממחרוזת ("// הערך קטן מ <") נשארים בתוך העטיפה, כמו שאר סימני הפיסוק.
  * נמדד על ששת הפוסטים בבלוג: לפני התיקון 10 מתוך 134 קטעים עם עברית נקראו כמו פסקה עברית, אחריו כולם,
  * הקצה השמאלי של אף שורה לא זז, ואף קטע קוד בלי עברית לא זז יותר מפיקסל.
  *
@@ -23,7 +26,28 @@ import { isolateRtlIslands } from "./rtl-markdown-source";
 
 // הטוקנים של Shiki: כל שורה היא span.line, וכל קטע צבוע בתוכה הוא span עם טקסט בלבד
 const TOKENS = "[data-code-block] pre .line > span";
-const SPLIT = /^(\s*(?:\/\/+|#+|--|\/\*+|\*|<!--|"""|''')?\s*)([\s\S]*?)(\s*(?:\*\/|-->|"""|''')?\s*)$/;
+// ההזחה והסימנים שלפני הטקסט, הטקסט, והסימנים שאחריו. אין כאן שני \s* צמודים, בכוונה: איתם הביטוי מנסה כל
+// חלוקה של רצף רווחים, ונמדדו 1.6 שניות על הערה אחת עם 400 רווחים באמצע
+const SPLIT =
+  /^(\s*(?:(?:\/\/+|#+|--|\/\*+|\*|<!--|"""|''')\s*)?)([\s\S]*?)(\s*(?:(?:\*\/|-->|"""|''')\s*)?)$/;
+
+// סוף של תגית בתחילת הקטע (עם ה-} של ערך ב-JSX, כמו x={1}>), ותחילה של תגית בסופו
+const TAG_END = /^\s*(?:\}+\s*)?\/?>/;
+const TAG_START = /<\/?$/;
+// אחרי < או </ באה תגית רק אם התו הבא הוא אות לטינית. אחרת זה סימן רגיל.
+// מקור: https://html.spec.whatwg.org/multipage/parsing.html#tag-open-state ו-#end-tag-open-state
+const TAG_NAME = /^[a-z]/i;
+const INSIDE_TAG = /<\/?[a-z][^<>]*$/i;
+
+/** סימני התגית שבקצוות הקטע, לפי מה שלפניו ואחריו בשורה: Shiki נותן רק צבעים, ולא אומר מה הוא תגית ומה הערה. */
+function tagMarks(token: HTMLElement, text: string): [string, string] {
+  const beforeTag = TAG_NAME.test(token.nextElementSibling?.textContent ?? "");
+  let lineBefore = "";
+  for (let el = token.previousElementSibling; el; el = el.previousElementSibling) lineBefore = el.textContent + lineBefore;
+  const start = (beforeTag && TAG_START.exec(text)?.[0]) || "";
+  const end = ((start || INSIDE_TAG.test(lineBefore)) && TAG_END.exec(text)?.[0]) || "";
+  return [end, start];
+}
 
 export function isolateHebrewTokens(root: ParentNode) {
   root.querySelectorAll<HTMLElement>(TOKENS).forEach((token) => {
@@ -35,9 +59,12 @@ export function isolateHebrewTokens(root: ParentNode) {
     if (token.childNodes.length !== 1 || !node || node.nodeType !== Node.TEXT_NODE) return;
     const text = node.textContent ?? "";
     if (!isHebrewMajority(text)) return;
-    const match = SPLIT.exec(text);
+    const [tagEnd, tagStart] = tagMarks(token, text);
+    const match = SPLIT.exec(text.slice(tagEnd.length, text.length - tagStart.length));
     if (!match || !match[2]) return;
-    const [, before, body, after] = match;
+    const body = match[2];
+    const before = tagEnd + match[1];
+    const after = match[3] + tagStart;
     const wrap = document.createElement("span");
     wrap.dir = "rtl";
     wrap.textContent = body;
