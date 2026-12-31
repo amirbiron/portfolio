@@ -973,7 +973,7 @@ export const projects: ProjectData[] = [
     WRITEQ["Write Queue - FIFO, single worker"]
   end
 
-  subgraph Tools["33 Tools - output byte budget per response"]
+  subgraph Tools["38 Tools - output byte budget per response"]
     FILES["Files + Versions"]
     NOTES["Sticky Notes + Collections"]
     DOCS["Docs Sections"]
@@ -1018,7 +1018,7 @@ export const projects: ProjectData[] = [
     ],
     features: [
       "חיבור סוכן AI לחשבון ב-CodeKeeper: למשל מ-claude.ai ומ-Claude Code",
-      "33 כלים לקריאה וכתיבה של קבצים, פתקים ואוספים, וכלי ריפו לאדמין",
+      "38 כלים לקריאה וכתיבה של קבצים, פתקים ואוספים, וכלי ריפו לאדמין",
       "קריאה ממוקדת: מפת כותרות, סעיף אחד או טווח שורות, במקום קובץ שלם",
       "כל עריכה נשמרת כגרסה חדשה, ושום תוכן לא נדרס",
       "הרשאות לפי בחירה: קריאה בלבד או קריאה וכתיבה, וכל משתמש רואה רק את התוכן שלו",
