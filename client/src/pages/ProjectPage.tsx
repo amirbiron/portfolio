@@ -12,14 +12,21 @@ import {
   ChevronRight,
   X,
   Bot,
+  FileText,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState, useCallback, type ComponentProps } from "react";
+import { useEffect, useId, useRef, useState, useCallback, type ComponentProps, type ComponentType } from "react";
 import { Link, useParams } from "wouter";
 import { motion, AnimatePresence, useReducedMotion, type Transition } from "framer-motion";
 import mermaid from "mermaid";
 import { ExternalLinkButton } from "@/components/ExternalLinkButton";
+import { BugPatternsStory } from "@/components/bug-patterns/BugPatternsStory";
 import { toast } from "sonner";
-import { projects, type Screenshot } from "@/lib/projects";
+import { projects, type ProjectStory, type Screenshot } from "@/lib/projects";
+
+/** הקומפוננטה של כל סיפור אינטראקטיבי (story ב-projects.ts). סיפור שאין לו כאן קומפוננטה נכשל ב-pnpm check */
+const projectStories: Record<ProjectStory, ComponentType> = {
+  "bug-patterns": BugPatternsStory,
+};
 
 // הגדרות Mermaid לערכת נושא כהה
 const mermaidConfig = {
@@ -91,6 +98,7 @@ const ZOOM_CLOSE: Transition = { layout: { duration: 0.4, ease: [0.5, 0, 0.75, 0
 
 /**
  * גלריית צילומי המסך: תמונה אחת גדולה על במה, רצועה של תמונות קטנות לבחירה, ומסך מלא.
+ * חייבת לפחות תמונה אחת: הבמה קוראת את התמונה הראשונה. לפרויקט בלי צילומים העמוד לא מציג את הסקשן בכלל.
  *
  * - הבמה: חלון טרמינל בגובה קבוע, כדי שהעמוד לא יקפוץ במעבר בין תמונה רחבה לגבוהה. התמונה מוצגת שלמה, במרכז,
  *   ובצדדים שחור. תיבת ה-img היא בגודל התמונה עצמה (max-w-full max-h-full, בלי w-full ובלי object-contain): כך היחס
@@ -377,16 +385,18 @@ export default function ProjectPage() {
     );
   }
 
-  // כפתורי הפעולה (דמו, קוד, Ask AI) מוצגים רק כשיש להם יעד. כפתור Code מוצג גם בפרויקט ללקוח,
+  // כפתורי הפעולה (דמו, קוד, מאמר, Ask AI) מוצגים רק כשיש להם יעד. כפתור Code מוצג גם בפרויקט ללקוח,
   // ושם הוא מסביר שהקוד סגור. זה המקום היחיד שקובע אילו כפתורים מוצגים: הכפתורים בראש העמוד ובתחתית, ומספר
   // הכפתורים (שקובע את הפריסה), נגזרים כולם מכאן, כך שלא יכולים להיות ביניהם פערים
   const shownActions = {
     // הקישור עצמו ולא רק כן/לא, כדי שהכפתור ישתמש בו ו-TypeScript יידע שהוא קיים
     demo: project.demo,
     code: Boolean(project.repo || project.clientProject),
+    article: project.article,
     askAi: Boolean(project.askAi),
   };
   const actionCount = Object.values(shownActions).filter(Boolean).length;
+  const Story = project.story && projectStories[project.story];
 
   return (
     <div className="min-h-screen bg-background">
@@ -448,6 +458,19 @@ export default function ProjectPage() {
                 Code
               </ClosedCodeButton>
             ))}
+            {shownActions.article && (
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="flex-1 only:flex-none sm:flex-none border-primary text-primary hover:bg-primary/10"
+              >
+                <Link href={`/blog/${shownActions.article}`}>
+                  <FileText className="mr-2 h-3 w-3" />
+                  Article
+                </Link>
+              </Button>
+            )}
             {shownActions.askAi && (
               <Button
                 asChild
@@ -504,7 +527,11 @@ export default function ProjectPage() {
         </div>
       </section>
 
-      {/* Screenshots */}
+      {/* הסיפור האינטראקטיבי, בפרויקט שהעמוד שלו נבנה סביב אחד (story ב-projects.ts) */}
+      {Story && <Story />}
+
+      {/* Screenshots. בפרויקט בלי צילומי מסך אין סקשן */}
+      {project.screenshots.length > 0 && (
       <section className="py-16 bg-card/50">
         <div className="container max-w-5xl">
           <motion.div
@@ -521,6 +548,7 @@ export default function ProjectPage() {
           <ScreenshotGallery key={project.slug} images={project.screenshots} />
         </div>
       </section>
+      )}
 
       {/* Features & Challenges.
           overflow-x-clip: שני הבלוקים נכנסים בהחלקה מהצדדים (x: 30 ו-x: -30), ועד שגוללים אליהם הם מחכים מוזזים ושקופים.
@@ -682,6 +710,18 @@ export default function ProjectPage() {
                   Code
                 </ClosedCodeButton>
               ))}
+              {shownActions.article && (
+                <Button
+                  asChild
+                  variant="outline"
+                  className={`${shownActions.askAi ? "flex-1 md:flex-none" : ""} border-primary text-primary hover:bg-primary/10`}
+                >
+                  <Link href={`/blog/${shownActions.article}`}>
+                    <FileText className="mr-2 h-4 w-4" />
+                    Article
+                  </Link>
+                </Button>
+              )}
               </div>
               {shownActions.askAi && (
                 <Button

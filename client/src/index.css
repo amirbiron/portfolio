@@ -112,6 +112,13 @@
     overflow-x: hidden;
   }
   
+  /* בטקסט מימין לשמאל הליגטורות של JetBrains Mono נשברות: הגופן מחליף את "..." בצורה אחת שמצוירת לכיוון
+     ההפוך, והנקודות עולות על המילה שלידן. בפוסטים הכיוון נקבע ב-CSS ולא במאפיין dir, ולכן אותה הגדרה כתובה
+     גם שם, ליד ה-direction (.prose ב-blog-styles.css) */
+  [dir="rtl"] {
+    font-variant-ligatures: none;
+  }
+
   /* Scanlines overlay effect */
   body::before {
     content: '';
@@ -168,7 +175,7 @@
     }
   }
   
-  /* ה-V שמצויר כששלב בתהליך העבודה מסתיים (WorkflowSteps): הקו נחשף לאורכו, 24 יחידות כמו stroke-dasharray */
+  /* ה-V שמצויר כשמשהו מסתיים (DrawnCheck): הקו נחשף לאורכו, 24 יחידות כמו stroke-dasharray */
   @keyframes workflow-check-draw {
     from {
       stroke-dashoffset: 24;

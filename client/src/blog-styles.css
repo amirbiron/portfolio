@@ -117,6 +117,8 @@
 /* RTL Support for Hebrew content */
 .prose {
   direction: rtl;
+  /* כמו ב-[dir="rtl"] שב-index.css: ליגטורות של הגופן נשברות בטקסט מימין לשמאל, למשל "כי..." */
+  font-variant-ligatures: none;
   text-align: right;
 }
 

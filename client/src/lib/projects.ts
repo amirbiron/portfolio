@@ -1,6 +1,7 @@
 /**
  * מידע על הפרויקטים — מקור יחיד לדף הבית ולעמודי הפרויקטים
  */
+import type { BlogSlug } from "./blog";
 
 export interface ProjectData {
   slug: string;
@@ -29,8 +30,15 @@ export interface ProjectData {
    * צילומי המסך לגלריה בעמוד הפרויקט. הראשון הוא זה שמוצג על הבמה כשהעמוד נפתח.
    * כולם נרשמים גם במפת האתר (vitePluginSeo ב-vite.config.ts), ולכן שם הקובץ ו-alt כתובים בשביל
    * גוגל תמונות ובשביל מי שגולש עם קורא מסך.
+   * לפרויקט בלי צילומי מסך הרשימה ריקה, ואז העמוד מוצג בלי סקשן הצילומים.
    */
   screenshots: Screenshot[];
+  /**
+   * סיפור אינטראקטיבי שהעמוד נבנה סביבו, מיד אחרי הפתיחה. השדה הוא רק השם שלו: התוכן והקומפוננטה
+   * נבחרים לפיו ב-projectStories (ProjectPage.tsx). הקובץ הזה נטען גם מ-vite.config.ts ומ-scripts/check-seo.mjs,
+   * ולכן אין בו קומפוננטות.
+   */
+  story?: ProjectStory;
   mermaidDiagram: string;
   /**
    * קישור הדמו (או דף הנחיתה), שנפתח בלשונית חדשה. פרויקט בלי דמו פשוט בלי השדה,
@@ -41,6 +49,11 @@ export interface ProjectData {
   /** קישור לקוד, או לדף אחר לפי repoLabel. בלי השדה אין כפתור, כמו ב-demo */
   repo?: string;
   repoLabel?: string;
+  /**
+   * פוסט בבלוג על הפרויקט. הכפתור (Article) הוא קישור פנימי שנפתח באותה לשונית, בניגוד ל-demo ול-repo.
+   * בלי השדה אין כפתור.
+   */
+  article?: BlogSlug;
   /**
    * פרויקט שנבנה ללקוח: הקוד שלו, ולכן אין לו קישור לקוד. בעמוד הפרויקט מוצג לו כפתור Code
    * שלחיצה עליו מציגה "קוד סגור - פרויקט ללקוח" (ClosedCodeButton ב-ProjectPage.tsx), כדי שמי שמחפש את הקוד
@@ -55,6 +68,9 @@ export interface ProjectData {
    */
   askAi?: AskAiConfig;
 }
+
+/** הסיפורים שקיימים. שם שנוסף כאן בלי קומפוננטה ב-projectStories נכשל ב-pnpm check */
+export type ProjectStory = "bug-patterns";
 
 export interface Screenshot {
   /** נתיב מתוך client/public, עם שם קובץ שמתאר את התמונה (לא השם האוטומטי של המכשיר) */
@@ -1036,6 +1052,63 @@ export const projects: ProjectData[] = [
         "אני בונה שרת MCP — מה כדאי לי לדעת?",
       ],
     },
+  },
+  {
+    slug: "amir-bug-patterns",
+    title: "Amir Bug Patterns",
+    description:
+      "ספרייה של באגים אמיתיים מהפרויקטים שלי, שסוכן הקוד קורא לפני שהוא נוגע בקוד דומה.",
+    subtitle: "הטעויות של סוכן הקוד שלי, כתובות כך שיקרא אותן לפני שהוא כותב",
+    fullDescription:
+      "אני בונה את הפרויקטים שלי עם Claude Code, ושמתי לב שאותן טעויות חוזרות גם במערכות שונות לגמרי. אז אספתי אותן לספרייה אחת. כל דפוס מתחיל בבאג אמיתי, ומסביר איך מזהים אותו ואיך כותבים את אותו קוד נכון. ההוראות בפרויקט מפנות את הסוכן לדפוס המתאים לפני שהוא נוגע בנושא, וככה באג ממערכת אחת עוזר לי גם בבאה.",
+    tech: [
+      "Claude Code",
+      "MCP",
+      "Markdown",
+      "GitHub Actions",
+    ],
+    cardTech: [
+      "Claude Code",
+      "MCP",
+      "Markdown",
+    ],
+    image: "/projects/amir-bug-patterns-card.jpg",
+    screenshots: [],
+    story: "bug-patterns",
+    // TABLE מוגדר לפני כולם: הסדר קובע ל-Mermaid איזה חץ סוגר את המעגל. בסדר אחר הטבלה יורדת לתחתית התרשים
+    // ולא עומדת בשורה אחת עם שני המסלולים האחרים
+    mermaidDiagram: `flowchart TB
+  TABLE["טבלת הפניות<br/>לפרויקט קיים"]
+  BUG["באג שתוקן"]
+  POST["תחקיר"]
+  SORT["סיווג"]
+  BOTS["כללים<br/>לבוטי סקירה"]
+  RULES["כללים מודבקים<br/>לפרויקט חדש"]
+  AGENT["הסוכן<br/>לפני הכתיבה"]
+  LOG["קריאה שלא תרמה<br/>נרשמת"]
+
+  BUG --> POST --> SORT
+  SORT --> BOTS
+  SORT --> RULES
+  SORT --> TABLE
+  TABLE --> AGENT
+  RULES --> AGENT
+  AGENT -.-> LOG
+  LOG -.->|"תיקון הטבלה"| TABLE`,
+    repo: "https://github.com/amirbiron/amir-bug-patterns",
+    article: "ai-bugs-git-history",
+    challenges: [
+      "להבדיל בין טעות חד-פעמית לדפוס: בודקים בכמה פרויקטים שונים היא קרתה, וכמה היא חמורה",
+      "להחליט מה נכנס לכל פרויקט חדש: גם כלל חמור, אם הוא תלוי בטכנולוגיה אחת, נשאר רק בפרויקטים שמשתמשים בה",
+      "לא להעמיס על הסוכן: קריאה שלא תרמה נרשמת, ולפי הרישום מצמצמים את ההפניות",
+    ],
+    features: [
+      "דפוסים ממוינים לפי חומרה, תדירות וטכנולוגיה",
+      "טבלת \"כשאתה נוגע ב... קרא את...\", שממנה הסוכן מושך רק את הסעיף שצריך",
+      "כללים מוכנים לפרויקט חדש ולבוטים של סקירת קוד",
+      "סימון של מקרים שנראים כמו הבאג ואינם",
+      "מעקב אחרי הפניות מיותרות, ותיקון הטבלה לפיו",
+    ],
   },
   {
     slug: "routine-anchors",
