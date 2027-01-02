@@ -13,6 +13,7 @@ import { Streamdown, defaultRehypePlugins, type StreamdownProps } from 'streamdo
 import { harden } from "rehype-harden";
 import { blogPosts, blogSlugs } from "@/lib/blog";
 import { absolutizeMarkdownUrls } from "@/lib/absolute-markdown-urls";
+import { mermaidConfig } from "@/lib/mermaid-config";
 import { rehypeDirAuto } from "@/lib/rehype-dir-auto";
 import { rehypeRtlCodeBlocks } from "@/lib/rehype-rtl-code-blocks";
 import { useRtlCodeTokens } from "@/lib/rtl-code-tokens";
@@ -161,7 +162,7 @@ export default function BlogPost() {
                     פתוחה. הוא סופר תווי _ גם בתוך קוד בשורה, ולכן `if _is_ip_blocked(ip)` גרם לו להוסיף _ בסוף
                     הפסקה. מאמר בבלוג מגיע שלם, ואין מה להשלים. מקור: Pt ו-Ct ב-node_modules/streamdown/dist/index.js
                     (גרסה 1.4.0), והאפשרות ב-index.d.ts */}
-                <Streamdown rehypePlugins={rehypePlugins} components={markdownComponents} parseIncompleteMarkdown={false}>{post.content}</Streamdown>
+                <Streamdown rehypePlugins={rehypePlugins} components={markdownComponents} mermaidConfig={mermaidConfig} parseIncompleteMarkdown={false}>{post.content}</Streamdown>
               </div>
 
               {/* העתקת המאמר גם בסוף, בלי לגלול חזרה למעלה */}

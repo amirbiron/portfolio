@@ -178,3 +178,25 @@
 .prose td {
   color: var(--foreground);
 }
+
+/* תרשים Mermaid. Mermaid מודד את הטקסט של כל תיבה לפני שהתרשים נכנס לעמוד, ב-16px ובגובה שורה 1.5. הטקסט
+   יושב ב-p, ולכן הכלל .prose p הקטין אותו אחרי המדידה, והוא זז מהמרכז של התיבה */
+.prose [data-streamdown="mermaid-block"] svg p {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* בטלפון, תרשים שמתכווץ לרוחב העמודה יוצא עם טקסט בגובה של כ-4 פיקסלים. לכן הוא לא יורד מתחת ל-40rem, ונגלל
+   בתוך המסגרת שלו. תרשים קטן לא נמתח: Mermaid כותב את הרוחב הטבעי כ-max-width על ה-svg עצמו.
+   המרכוז הוא ב-margin ולא ב-justify-content: center, שבו חצי ממה שגולש יוצא לצד שאי אפשר לגלול אליו.
+   מקור: הרכיב עם aria-label="Mermaid chart" ב-node_modules/streamdown/dist/index.js (גרסה 1.4.0) */
+.prose [data-streamdown="mermaid-block"] [aria-label="Mermaid chart"] {
+  justify-content: flex-start;
+  overflow-x: auto;
+}
+
+.prose [data-streamdown="mermaid-block"] [aria-label="Mermaid chart"] > svg {
+  flex-shrink: 0;
+  width: max(100%, 40rem);
+  margin-inline: auto;
+}

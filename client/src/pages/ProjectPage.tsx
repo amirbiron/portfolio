@@ -22,6 +22,7 @@ import { ExternalLinkButton } from "@/components/ExternalLinkButton";
 import { BugPatternsStory } from "@/components/bug-patterns/BugPatternsStory";
 import { UseTheLibrary } from "@/components/bug-patterns/UseTheLibrary";
 import { toast } from "sonner";
+import { mermaidConfig } from "@/lib/mermaid-config";
 import { projects, type ProjectClosing, type ProjectStory, type Screenshot } from "@/lib/projects";
 
 /** הקומפוננטה של כל סיפור אינטראקטיבי (story ב-projects.ts). סיפור שאין לו כאן קומפוננטה נכשל ב-pnpm check */
@@ -33,28 +34,6 @@ const projectStories: Record<ProjectStory, ComponentType> = {
 const projectClosings: Record<ProjectClosing, ComponentType> = {
   "use-bug-patterns": UseTheLibrary,
 };
-
-// הגדרות Mermaid לערכת נושא כהה
-const mermaidConfig = {
-  startOnLoad: false,
-  theme: "dark" as const,
-  themeVariables: {
-    primaryColor: "#00ff41",
-    primaryTextColor: "#e0e0e0",
-    primaryBorderColor: "#00ff41",
-    lineColor: "#00f5ff",
-    secondaryColor: "#1a1a2e",
-    tertiaryColor: "#0d0d1a",
-    background: "#0d0d1a",
-    mainBkg: "#1a1a2e",
-    nodeBorder: "#00ff41",
-    clusterBkg: "#1a1a2e",
-    clusterBorder: "#00f5ff",
-    titleColor: "#00ff41",
-    edgeLabelBackground: "#1a1a2e",
-  },
-};
-
 
 // קומפוננטת רינדור Mermaid
 function MermaidDiagram({ chart }: { chart: string }) {
