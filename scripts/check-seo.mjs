@@ -352,7 +352,8 @@ async function checkCardDocument({ path: cardPath, data }) {
  * השנייה משאיר בעמוד ציטוט של שורה שלא קיימת.
  */
 function checkQuotedComment() {
-  const source = readFileSync("scripts/check-seo.mjs", "utf-8").split("\n");
+  // \r?\n: ב-Windows גיט יכול לשמור את הקובץ עם CRLF, ובלי זה ה-\r שבסוף כל שורה מכשיל ציטוט שזהה למקור
+  const source = readFileSync("scripts/check-seo.mjs", "utf-8").split(/\r?\n/);
   if (!source.includes(`// ${SEO_CHECK_RULE_COMMENT}`))
     failures.push(
       `השורה שעמוד amir-bug-patterns מצטט לא נמצאת ב-scripts/check-seo.mjs: ${JSON.stringify(SEO_CHECK_RULE_COMMENT)}`
