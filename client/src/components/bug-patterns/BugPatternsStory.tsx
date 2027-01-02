@@ -10,12 +10,12 @@
  * (svh), כי המקרה הוא החלק המרכזי של העמוד.
  */
 import type { ReactNode } from "react";
-import { motion } from "framer-motion";
 import { ExternalLink } from "lucide-react";
 import { COMMITS, SEO_CHECK_RULE_COMMENT } from "@/lib/bug-patterns";
 import { cn } from "@/lib/utils";
 import { DeadConsent } from "./DeadConsent";
 import { RequestTracks } from "./RequestTracks";
+import { ExternalTextLink, Reveal } from "./shared";
 import { TestScan } from "./TestScan";
 
 const EXPLANATION_GAP = "pt-[26svh]";
@@ -189,39 +189,16 @@ function Trigger({
   );
 }
 
-/** כניסה בגלילה, כמו בשאר הסקשנים של עמוד הפרויקט */
-function Reveal({
-  className,
-  children,
-}: {
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.6 }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
 /** קישור לקומיט, בתוך טקסט. הגובה המינימלי הוא בשביל אצבע, כי הקישור עומד בשורה משלו */
 function CommitLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a
+    <ExternalTextLink
       href={href}
-      target="_blank"
-      rel="noopener"
-      className="inline-flex min-h-11 items-center gap-2 text-accent underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="inline-flex min-h-11 items-center gap-2"
     >
       {children}
       <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
-    </a>
+    </ExternalTextLink>
   );
 }
 

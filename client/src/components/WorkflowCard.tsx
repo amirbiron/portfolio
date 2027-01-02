@@ -159,7 +159,7 @@ export function WorkflowCard() {
               text={workflowAsText()}
               label="העתק"
               title="העתק את תהליך העבודה ללוח"
-              compact
+              size="compact"
             />
           </div>
         )}
