@@ -137,6 +137,9 @@
 .prose [data-code-block].rtl-code pre {
   direction: rtl;
   text-align: right;
+  /* בבלוק כזה יש טקסט ולא קוד, ולכן שורה ארוכה נשברת ולא נחתכת */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* דוגמת קוד בתוך בלוק עברי: מהגדר הפותחת ועד הסוגרת, כולל שתיהן. את העטיפה יוצרת wrapInnerFences
@@ -148,6 +151,8 @@
   direction: ltr;
   text-align: left;
   overflow-x: auto;
+  /* דוגמת קוד בתוך בלוק עברי: כאן שורה לא נשברת, כמו בכל בלוק קוד */
+  white-space: pre;
 }
 
 .prose [data-code-block-header] span {
