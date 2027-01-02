@@ -137,7 +137,7 @@ export default function BlogPost() {
                 {slug}.md
               </span>
               <div className="ml-auto">
-                <CopyTextButton text={articleMarkdown} label="העתק" title="העתק את כל המאמר ללוח" compact />
+                <CopyTextButton text={articleMarkdown} label="העתק" title="העתק את כל המאמר ללוח" size="compact" />
               </div>
             </div>
             

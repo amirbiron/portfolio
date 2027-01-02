@@ -270,7 +270,9 @@ export default function Home() {
                   )}
                 </div>
                 
-                <div className="p-6">
+                {/* התוכן ממלא את הכרטיס (flex-1), והכפתורים יורדים לתחתית שלו (mt-auto): כרטיסים באותה שורה שווים
+                    בגובה, וכך גם הכפתורים שלהם יושבים באותו קו, גם כשהטקסט באחד מהם קצר יותר */}
+                <div className="flex flex-1 flex-col p-6">
                   <h3 className="text-xl font-bold text-primary mb-2">
                     {project.title}
                   </h3>
@@ -290,7 +292,7 @@ export default function Home() {
                     ))}
                   </div>
                   
-                  <div className="flex flex-col gap-2">
+                  <div className="mt-auto flex flex-col gap-2">
                     <div className="flex gap-3">
                       <Button
                         asChild
@@ -389,7 +391,8 @@ export default function Home() {
                     </span>
                   </div>
 
-                  <div dir="rtl" className="p-6">
+                  {/* flex-1 כאן ו-mt-auto בכפתור: כמו בכרטיסי הפרויקטים, הכפתור צמוד לתחתית הכרטיס */}
+                  <div dir="rtl" className="flex flex-1 flex-col p-6">
                     {/* ציטוט קצר */}
                     <div className="mb-4">
                       <span className="text-accent text-lg leading-none">"</span>
@@ -416,7 +419,7 @@ export default function Home() {
                     <Button
                       asChild
                       size="sm"
-                      className="w-full bg-accent/20 text-accent border border-accent hover:bg-accent hover:text-accent-foreground font-mono"
+                      className="mt-auto w-full bg-accent/20 text-accent border border-accent hover:bg-accent hover:text-accent-foreground font-mono"
                     >
                       <span>Open_Attachment.exe</span>
                     </Button>

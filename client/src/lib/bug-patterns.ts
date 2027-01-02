@@ -1,5 +1,6 @@
 /**
- * הנתונים של הסיפור בעמוד Amir Bug Patterns שמגיעים ממקום אחר: שמות הבדיקות, שורת ההערה והקישורים לקומיטים.
+ * הנתונים של עמוד Amir Bug Patterns שמגיעים ממקום אחר או נלקחים ממנו החוצה: שמות הבדיקות, שורת ההערה, הקישורים
+ * לקומיטים ולקבצי הספרייה, והפרומפט שהמבקר מעתיק.
  * הקובץ נטען גם מ-scripts/check-seo.mjs, ולכן אין בו ייבוא ואין בו קומפוננטות.
  */
 
@@ -43,3 +44,29 @@ export const COMMITS = {
   triggerRewrite:
     "https://github.com/amirbiron/amir-bug-patterns/commit/92e475d297b032c155ae0c0af32f740e069385f4",
 };
+
+const LIBRARY = "https://github.com/amirbiron/amir-bug-patterns";
+
+/** הקבצים שהסקשן "רוצים להשתמש בספרייה" מפנה אליהם (UseTheLibrary.tsx) */
+export const LIBRARY_LINKS = {
+  universal: `${LIBRARY}/blob/main/claude-md-snippets/universal.md`,
+  critical: `${LIBRARY}/blob/main/claude-md-snippets/critical.md`,
+  testing: `${LIBRARY}/blob/main/claude-md-snippets/testing.md`,
+  recurring: `${LIBRARY}/blob/main/RECURRING-PATTERNS.md`,
+  /** התיקייה כולה: קובץ לכל טכנולוגיה */
+  stacks: `${LIBRARY}/tree/main/claude-md-snippets`,
+};
+
+/**
+ * הפרומפט שהכפתור "העתקת הפרומפט" מעתיק, כמו שהוא, עם ירידות השורה. הוא נקרא אצל המבקר בלי העמוד הזה, ולכן
+ * כל מה שהסוכן צריך כתוב בתוכו, כולל הקישור לספרייה ושמות הקבצים.
+ */
+export const LIBRARY_PROMPT = `בנה סט כללים לפרויקט הזה מתוך הספרייה ${LIBRARY}
+
+1. קרא את האפיון של הפרויקט, ואת הקוד אם כבר יש. אם לא ברור באילו טכנולוגיות משתמשים, שאל אותי.
+2. מהתיקייה claude-md-snippets קח את universal.md, critical.md ו-testing.md, ואת הקבצים של הטכנולוגיות שבפרויקט. אם הקוד או הממשק בעברית, קח גם את hebrew.md.
+3. מ-RECURRING-PATTERNS.md קח רק דפוסים שרלוונטיים לפרויקט ועוד לא מכוסים במה שלקחת, וקצר כל אחד לכלל אחד.
+4. הורד כללים, או חלקים מכללים, על טכנולוגיות שאין בפרויקט. אל תוריד כלל אבטחה או בדיקות רק כי הפיצ'ר עוד לא נבנה.
+5. הראה לי מה הורדת ולמה. אחרי שאאשר, הוסף את התוצאה ל-CLAUDE.md (או ל-AGENTS.md) בלי למחוק מה שכבר כתוב שם, ובסוף שים קישור לספרייה.
+
+אל תעתיק כלום מ-INTEGRATION.md. הוא מתאר את סדר העבודה של בעל הספרייה.`;

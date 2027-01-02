@@ -20,12 +20,18 @@ import { motion, AnimatePresence, useReducedMotion, type Transition } from "fram
 import mermaid from "mermaid";
 import { ExternalLinkButton } from "@/components/ExternalLinkButton";
 import { BugPatternsStory } from "@/components/bug-patterns/BugPatternsStory";
+import { UseTheLibrary } from "@/components/bug-patterns/UseTheLibrary";
 import { toast } from "sonner";
-import { projects, type ProjectStory, type Screenshot } from "@/lib/projects";
+import { projects, type ProjectClosing, type ProjectStory, type Screenshot } from "@/lib/projects";
 
 /** הקומפוננטה של כל סיפור אינטראקטיבי (story ב-projects.ts). סיפור שאין לו כאן קומפוננטה נכשל ב-pnpm check */
 const projectStories: Record<ProjectStory, ComponentType> = {
   "bug-patterns": BugPatternsStory,
+};
+
+/** הקומפוננטה של כל סקשן סיום (closing ב-projects.ts), באותה צורה */
+const projectClosings: Record<ProjectClosing, ComponentType> = {
+  "use-bug-patterns": UseTheLibrary,
 };
 
 // הגדרות Mermaid לערכת נושא כהה
@@ -397,6 +403,7 @@ export default function ProjectPage() {
   };
   const actionCount = Object.values(shownActions).filter(Boolean).length;
   const Story = project.story && projectStories[project.story];
+  const Closing = project.closing && projectClosings[project.closing];
 
   return (
     <div className="min-h-screen bg-background">
@@ -657,6 +664,9 @@ export default function ProjectPage() {
           </motion.div>
         </div>
       </section>
+
+      {/* סקשן הסיום, בפרויקט שיש לו אחד (closing ב-projects.ts) */}
+      {Closing && <Closing />}
 
       {/* Footer CTA */}
       <section className="py-12 border-t border-border">

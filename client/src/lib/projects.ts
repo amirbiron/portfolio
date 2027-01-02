@@ -39,6 +39,11 @@ export interface ProjectData {
    * ולכן אין בו קומפוננטות.
    */
   story?: ProjectStory;
+  /**
+   * סקשן סיום משלו לעמוד, אחרי תרשים הארכיטקטורה ולפני הכפתורים שבתחתית. כמו ב-story, כאן רק השם, והקומפוננטה
+   * נבחרת לפיו ב-projectClosings (ProjectPage.tsx).
+   */
+  closing?: ProjectClosing;
   mermaidDiagram: string;
   /**
    * קישור הדמו (או דף הנחיתה), שנפתח בלשונית חדשה. פרויקט בלי דמו פשוט בלי השדה,
@@ -71,6 +76,9 @@ export interface ProjectData {
 
 /** הסיפורים שקיימים. שם שנוסף כאן בלי קומפוננטה ב-projectStories נכשל ב-pnpm check */
 export type ProjectStory = "bug-patterns";
+
+/** סקשני הסיום שקיימים. גם כאן, שם בלי קומפוננטה ב-projectClosings נכשל ב-pnpm check */
+export type ProjectClosing = "use-bug-patterns";
 
 export interface Screenshot {
   /** נתיב מתוך client/public, עם שם קובץ שמתאר את התמונה (לא השם האוטומטי של המכשיר) */
@@ -1075,6 +1083,7 @@ export const projects: ProjectData[] = [
     image: "/projects/amir-bug-patterns-card.jpg",
     screenshots: [],
     story: "bug-patterns",
+    closing: "use-bug-patterns",
     // TABLE מוגדר לפני כולם: הסדר קובע ל-Mermaid איזה חץ סוגר את המעגל. בסדר אחר הטבלה יורדת לתחתית התרשים
     // ולא עומדת בשורה אחת עם שני המסלולים האחרים
     mermaidDiagram: `flowchart TB
