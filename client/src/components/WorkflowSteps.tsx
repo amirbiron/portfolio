@@ -4,12 +4,13 @@
  * 1. הריצה מתחילה כשהרשימה נכנסת למסך (useInView, פעם אחת), ולא בלחיצה על כפתור "הרצה".
  * 2. הצבעים של האתר: accent לשלב שרץ, primary לשלב שהסתיים. הטקסט קריא גם לפני שהשלב הגיע אליו,
  *    כי האנימציה מסמנת התקדמות ולא מסתירה תוכן.
- * 3. ה-V באמת מצויר (keyframes workflow-check-draw ב-index.css). מי שביקש פחות תנועה (prefers-reduced-motion)
+ * 3. ה-V באמת מצויר (DrawnCheck). מי שביקש פחות תנועה (prefers-reduced-motion)
  *    רואה את כל השלבים גמורים מיד, בלי ספינר ובלי ציור.
  * 4. לפני כל שלב מספר בסגנון יומן, [1/6], בכיוון משמאל לימין, כדי שהסוגריים והלוכסן לא יתהפכו בתוך שורה עברית.
  */
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
+import { DrawnCheck } from "@/components/DrawnCheck";
 import { cn } from "@/lib/utils";
 import { workflowNoteParts, type WorkflowStep } from "@/lib/workflow";
 
@@ -72,29 +73,7 @@ export function WorkflowSteps({
                   <path d="M21 12a9 9 0 1 1-9-9" />
                 </svg>
               )}
-              {state === "done" && (
-                <svg
-                  className="h-[11px] w-[11px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                >
-                  <path
-                    d="m4 12.5 5 5L20 6.5"
-                    strokeDasharray="24"
-                    style={
-                      reduceMotion
-                        ? undefined
-                        : {
-                            animation:
-                              "workflow-check-draw 0.35s ease-out both",
-                          }
-                    }
-                  />
-                </svg>
-              )}
+              {state === "done" && <DrawnCheck className="h-[11px] w-[11px]" />}
             </span>
             <div className="min-w-0 flex-1">
               {/* שורת הכותרת: המספר והכותרת, בצבע של מצב השלב */}

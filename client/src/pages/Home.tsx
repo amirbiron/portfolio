@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Github, Mail, ExternalLink, Code2, GitBranch, User, ArrowLeft, Send, MessageSquareQuote, Bot, Workflow } from "lucide-react";
+import { Github, Mail, ExternalLink, Code2, GitBranch, User, ArrowLeft, Send, MessageSquareQuote, Bot, Workflow, FileText } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Link } from "wouter";
@@ -302,7 +302,7 @@ export default function Home() {
                           Details
                         </Link>
                       </Button>
-                      {/* בלי קישור דמו אין כפתור, ו-Details תופס את כל השורה */}
+                      {/* בלי קישור דמו ובלי מאמר אין כפתור נוסף, ו-Details תופס את כל השורה */}
                       {project.demo && (
                         <ExternalLinkButton
                           href={project.demo}
@@ -313,6 +313,19 @@ export default function Home() {
                           <ExternalLink className="mr-2 h-3 w-3" />
                           {project.demoLabel || "Demo"}
                         </ExternalLinkButton>
+                      )}
+                      {project.article && (
+                        <Button
+                          asChild
+                          size="sm"
+                          variant="outline"
+                          className="flex-1 border-accent text-accent hover:bg-accent/10"
+                        >
+                          <Link href={`/blog/${project.article}`}>
+                            <FileText className="mr-2 h-3 w-3" />
+                            Article
+                          </Link>
+                        </Button>
                       )}
                     </div>
                     {project.askAi && (

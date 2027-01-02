@@ -2510,5 +2510,8 @@ locks_col.create_index("expiresAt", expireAfterSeconds=0)
   }
 };
 
+/** שם של פוסט קיים. קישור לפוסט שנמחק או שונה שמו נכשל ב-pnpm check */
+export type BlogSlug = keyof typeof blogPosts;
+
 // כל הסלאגים, בסדר התצוגה
-export const blogSlugs = Object.keys(blogPosts) as Array<keyof typeof blogPosts>;
+export const blogSlugs = Object.keys(blogPosts) as BlogSlug[];

@@ -41,6 +41,9 @@ const { testimonials } = await loadModule("client/src/lib/testimonials.ts");
 const { blogPosts, blogSlugs } = await loadModule("client/src/lib/blog.ts");
 const { card, partnersCard } = await loadModule("client/src/lib/card.ts");
 const { getPageMeta } = await loadModule("client/src/lib/page-meta.ts");
+const { SEO_CHECK_RULE_COMMENT } = await loadModule(
+  "client/src/lib/bug-patterns.ts"
+);
 
 // כרטיסי הביקור. הכתובת של כל אחד כתובה כאן כמחרוזת קבועה ולא נלקחת מ-card.ts: היא מודפסת בקודי QR או נשלחת
 // בקישורים, ולכן היא חוזה מול מי שכבר מחזיק אותה. שינוי שלה ב-card.ts צריך להכשיל את הבדיקה, ולא לעבור איתה בשקט.
@@ -343,6 +346,19 @@ async function checkCardDocument({ path: cardPath, data }) {
     );
 }
 
+/**
+ * עמוד הפרויקט amir-bug-patterns מצטט את השורה "מקור לכלל" שבראש הקובץ הזה, כהוכחה שהכלל עובד כאן. הציטוט הוא
+ * עותק (SEO_CHECK_RULE_COMMENT ב-bug-patterns.ts), ולכן הוא חייב להישאר זהה לשורה: מי שמשנה אחת מהן ולא את
+ * השנייה משאיר בעמוד ציטוט של שורה שלא קיימת.
+ */
+function checkQuotedComment() {
+  const source = readFileSync("scripts/check-seo.mjs", "utf-8").split("\n");
+  if (!source.includes(`// ${SEO_CHECK_RULE_COMMENT}`))
+    failures.push(
+      `השורה שעמוד amir-bug-patterns מצטט לא נמצאת ב-scripts/check-seo.mjs: ${JSON.stringify(SEO_CHECK_RULE_COMMENT)}`
+    );
+}
+
 // הפרויקט שהעמוד שייך לו (עמוד הפרויקט או עמוד ה-Ask AI שלו), לפי הנתיבים שמוגדרים ב-App.tsx
 function projectOfPath(pagePath) {
   const slug = pagePath.match(/^\/project\/([^/]+)(?:\/ask-ai)?$/)?.[1];
@@ -531,6 +547,7 @@ try {
   }
 
   for (const cardEntry of CARDS) await checkCardDocument(cardEntry);
+  checkQuotedComment();
 } catch (err) {
   failures.push(err.message);
 } finally {
